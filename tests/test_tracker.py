@@ -117,7 +117,7 @@ class Store(unittest.TestCase):
         s = {"2025-12-29": 1, "2025-12-30": 2, "2026-01-02": 3}
         self.assertEqual(collect.prune(s, dt.date(2026, 5, 1)), {"2025-12-30": 2, "2026-01-02": 3})
 
-    def test_new_year_wipes_store(self):
+    def test_new_year_starts_an_empty_store(self):
         import json, tempfile
         tmp = tempfile.mkdtemp()
         old = collect.STORE_PATH
@@ -160,7 +160,8 @@ class Sources(unittest.TestCase):
             return {d: v for d, v in self.yahoo[sym].items() if d >= start.isoformat()}
 
         p = self.mock.patch
-        with p.object(collect.sources, "daily_history", fake_daily), p.object(collect.sources, "yahoo_history", fake_yahoo), \
+        with p.object(collect.sources, "daily_history", fake_daily), p.object(collect.sources, "daily_days", return_value={}), \
+                p.object(collect.sources, "yahoo_history", fake_yahoo), \
                 p.object(collect.sources, "frankfurter_usd_cross", side_effect=FetchError("down")), \
                 p.object(collect.sources, "local_gold_snapshot", return_value={"error": "x"}), p.object(collect.time, "sleep"):
             return collect.update(store, self.today)

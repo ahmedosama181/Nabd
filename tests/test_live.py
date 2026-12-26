@@ -15,6 +15,17 @@ from tracker.fetch import FetchError
 from tracker.live import Throttle
 
 
+_no_refill = mock.patch.object(collect.sources, "daily_days", return_value={})  # missing days: see test_robust.py
+
+
+def setUpModule():
+    _no_refill.start()
+
+
+def tearDownModule():
+    _no_refill.stop()
+
+
 class Clock:
     def __init__(self):
         self.t = 1000.0

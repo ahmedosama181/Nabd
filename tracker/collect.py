@@ -1,8 +1,11 @@
 """Keep a small on-disk store of this year's prices, top it up incrementally, build the UI payload.
 
 Store rules
-  * Only the current calendar year is kept, plus the previous year's last close (the YTD starting point).
-  * When a new year starts the store is wiped and rebuilt from 20 Dec of the previous year.
+  * store.json holds the current calendar year, plus the previous year's last close (the YTD starting point).
+  * When a new year starts, the finished year is kept in store-<year>.json (its last days are added as soon as
+    the sources answer) and a new store is built from 20 Dec of the previous year.
+  * A day that could not be downloaded is asked for again on later days (at most GAP_TRIES times: a few days
+    were never published).
   * Each update only downloads from the last saved day (minus a few days of overlap, so a price that was
     still moving when it was saved gets corrected) up to today.
 """
@@ -11,6 +14,7 @@ import datetime as dt
 import io
 import json
 import os
+import re
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -26,6 +30,7 @@ MAX_AGE_SECONDS = 30 * 60  # don't hit the network again within 30 minutes unles
 MIN_FORCED_SECONDS = 60    # Refresh re-downloads the daily rates at most once a minute, however often it is clicked
 RETRY_SECONDS = 5 * 60     # after a failed update (offline), try again on its own at most every 5 minutes
 OVERLAP_DAYS = 4
+GAP_TRIES = 5              # how many times (once a day) a missing day is asked for again
 SYMBOLS = list(sources.YAHOO_SYMBOLS)
 
 _lock = threading.Lock()
@@ -37,26 +42,113 @@ def _empty_store(year):
             "local": None, "fetched_at": None}
 
 
+def _clean_store(store):
+    """Check a store read from disk. Raises ValueError when it is unusable; repairs what can be repaired."""
+    if not isinstance(store, dict):
+        raise ValueError("not a store")
+    if store.get("version") != 2:
+        return store  # older format: the caller ignores it
+    if not isinstance(store.get("series"), dict) or not isinstance(store.get("year"), int):
+        raise ValueError("no prices")
+    series = {}
+    for sym in SYMBOLS:
+        raw = store["series"].get(sym) or {}
+        if not isinstance(raw, dict):
+            raise ValueError("bad prices for %s" % sym)
+        series[sym] = {}
+        for day, v in raw.items():
+            try:
+                ok = dt.date.fromisoformat(day).isoformat() == day and not isinstance(v, bool) and 0 < v < float("inf")
+            except (TypeError, ValueError):
+                ok = False
+            if ok:
+                series[sym][day] = v
+    store["series"] = series
+    for key in ("sources", "status", "gaps"):
+        if not isinstance(store.get(key), dict):
+            store[key] = {}
+    store["gaps"] = {d: g for d, g in store["gaps"].items() if isinstance(g, dict) and isinstance(g.get("tries"), int)}
+    for key in ("fetched_at", "yahoo_blocked_until"):
+        try:
+            dt.datetime.fromisoformat(store.get(key) or "")
+        except (TypeError, ValueError):
+            store[key] = None  # unknown: update again
+    local = store.get("local")
+    try:
+        if local and "error" not in local:
+            dt.datetime.fromisoformat(local["fetched_at"])
+            for karat, p in local["karats"].items():
+                int(karat), p["sell"] / 1, p["buy"] / 1
+    except (KeyError, TypeError, ValueError, AttributeError):
+        store["local"] = None
+    store.setdefault("local", None)
+    return store
+
+
+def _read_store(path):
+    """The store in a file, or None when there is none. A damaged file is set aside as *.damaged.json, not deleted."""
+    try:
+        with open(path, encoding="utf-8") as fh:
+            return _clean_store(json.load(fh))
+    except OSError:
+        return None
+    except (ValueError, RecursionError):
+        try:
+            os.replace(path, path[:-len(".json")] + ".damaged.json")
+            print("The saved prices could not be read (%s). They will be downloaded again." % os.path.basename(path))
+        except OSError:
+            pass
+        return None
+
+
 def load_store(today):
-    try:
-        with open(STORE_PATH, encoding="utf-8") as fh:
-            store = json.load(fh)
-        if store.get("version") != 2 or store.get("year") != today.year:
-            return _empty_store(today.year)  # a new year (or old format): history is not kept
-        for s in SYMBOLS:
-            store["series"].setdefault(s, {})
-        return store
-    except (OSError, ValueError):
-        return _empty_store(today.year)
+    store = _read_store(STORE_PATH)
+    if store is None or store.get("version") != 2 or store["year"] != today.year:
+        return _empty_store(today.year)  # nothing saved, an old format, or a new year (see keep_finished_year)
+    return store
 
 
-def save_store(store):
+def archive_path(year):
+    return os.path.join(os.path.dirname(STORE_PATH), "store-%d.json" % year)
+
+
+def past_years(today):
+    """Finished years saved on this computer, newest first."""
     try:
-        os.makedirs(os.path.dirname(STORE_PATH), exist_ok=True)
-        tmp = STORE_PATH + ".tmp"
+        names = os.listdir(os.path.dirname(STORE_PATH))
+    except OSError:
+        return []
+    years = [int(m.group(1)) for m in (re.match(r"store-(\d{4})\.json$", n) for n in names) if m]
+    return sorted((y for y in years if y < today.year), reverse=True)
+
+
+def keep_finished_year(today):
+    """On the first start of a new year, keep the year that just ended in its own file."""
+    store = _read_store(STORE_PATH)
+    if store and store.get("version") == 2 and store["year"] < today.year and store["series"]["EGP=X"] \
+            and not os.path.exists(archive_path(store["year"])):
+        save_store(dict(store, local=None), archive_path(store["year"]))
+
+
+def finish_past_year(today):
+    """Add the last days of the year that just ended, which may have passed while Nabd was closed."""
+    year = today.year - 1
+    old = _read_store(archive_path(year)) if year in past_years(today) else None
+    if not old or old.get("complete"):
+        return
+    update(old, dt.date(year, 12, 31))
+    if all(s["ok"] for s in old["status"].values()):
+        save_store(dict(old, local=None, complete=True), archive_path(year))
+
+
+def save_store(store, path=None):
+    path = path or STORE_PATH
+    try:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        tmp = path + ".tmp"
         with open(tmp, "w", encoding="utf-8") as fh:
             json.dump(store, fh, separators=(",", ":"))
-        os.replace(tmp, STORE_PATH)
+        os.replace(tmp, path)
         if os.path.exists(LEGACY_CACHE):
             os.remove(LEGACY_CACHE)  # file from the first version of the app
     except OSError:
@@ -98,6 +190,35 @@ def source_id(label):
     if "frankfurter" in low:
         return SRC_ECB
     return low
+
+
+def refill_gaps(store, today, before):
+    """Ask again for weekdays before `before` that are missing from the daily rates. Returns the number filled in.
+
+    Each missing day is tried once a day and at most GAP_TRIES times, because a few days were never published."""
+    syms = [s for s in SYMBOLS if store["series"][s] and source_id(store["sources"].get(s)) == SRC_DAILY]
+    gaps, due = store.setdefault("gaps", {}), []
+    day = dt.date(today.year - 1, 12, 31)  # the starting point of the year matters too
+    while syms and day < before:
+        d = day.isoformat()
+        if day.weekday() < 5 and any(d not in store["series"][s] for s in syms):
+            g = gaps.get(d, {})
+            if g.get("tries", 0) < GAP_TRIES and g.get("last") != dt.date.today().isoformat():
+                due.append(d)
+        day += dt.timedelta(days=1)
+    if not due:
+        return 0
+    found, filled = sources.daily_days(due), 0
+    for d in due:
+        for s in syms:
+            if d in found.get(s, {}):
+                store["series"][s].setdefault(d, found[s][d])
+        if all(d in store["series"][s] for s in syms):
+            gaps.pop(d, None)
+            filled += 1
+        else:
+            gaps[d] = {"tries": gaps.get(d, {}).get("tries", 0) + 1, "last": dt.date.today().isoformat()}
+    return filled
 
 
 def update(store, today):
@@ -176,6 +297,9 @@ def update(store, today):
             status[sym] = {"ok": True, "source": src}
         else:
             status[sym] = {"ok": False, "error": " | ".join(errors[sym])}
+    if any(src == SRC_DAILY for _, src, _ in got.values()):  # the daily rates answer: look for missing days
+        added += refill_gaps(store, today, min(year_start if full else starts[sym] for sym, (_, _, full) in got.items()))
+    for sym in SYMBOLS:
         store["series"][sym] = prune(store["series"][sym], today)
     store["status"] = status
     if local and "error" not in local:
@@ -188,18 +312,37 @@ def update(store, today):
     return added
 
 
-def get_payload(force=False, today=None):
-    """Return the UI payload. Tops up the store when it is older than 30 minutes (or when forced)."""
+def past_payload(year, today, notice=None):
+    """The payload of a finished year: its saved daily prices, no live prices and no shop prices."""
+    store = _read_store(archive_path(year)) if year in past_years(today) else None
+    if not store or store.get("version") != 2 or not store["series"]["EGP=X"]:
+        raise RuntimeError("no-year")
+    payload = analysis.build(store["series"], None, dt.date(year, 12, 31))
+    payload.update(live=None, strip=None, fetched_at=store["fetched_at"], from_store=True, added_days=0, notice=notice,
+                   sources={s: source_id(store["sources"].get(s)) for s in SYMBOLS}, labels=dict(sources.YAHOO_SYMBOLS),
+                   past=True, years=[today.year] + past_years(today))
+    return payload
+
+
+def get_payload(force=False, today=None, year=None):
+    """Return the UI payload. Tops up the store when it is older than 30 minutes (or when forced).
+    year: a finished year to show instead of the current one."""
     global _last_failed
     today = today or dt.date.today()
     with _lock:
+        keep_finished_year(today)
+        if year and year != today.year:
+            return past_payload(year, today)
         store = load_store(today)
+        waiting = time.time() - _last_failed < (MIN_FORCED_SECONDS if force else RETRY_SECONDS)
+        if waiting and not store["series"]["EGP=X"] and past_years(today):
+            return past_payload(past_years(today)[0], today, "newYear")  # offline since the year began
         fresh = False
         if store["fetched_at"]:
             age = (dt.datetime.now() - dt.datetime.fromisoformat(store["fetched_at"])).total_seconds()
             fresh = age < (MIN_FORCED_SECONDS if force else MAX_AGE_SECONDS)
         notice, added = None, 0
-        if not fresh and store["series"]["EGP=X"] and time.time() - _last_failed < (MIN_FORCED_SECONDS if force else RETRY_SECONDS):
+        if not fresh and store["series"]["EGP=X"] and waiting:
             fresh, notice = True, "offline"  # nothing answered moments ago: show the saved prices, don't ask again yet
         if not fresh:
             had_data = bool(store["series"]["EGP=X"])
@@ -212,6 +355,7 @@ def get_payload(force=False, today=None):
                 store = load_store(today)
             elif store["series"]["EGP=X"]:
                 save_store(store)
+                finish_past_year(today)
                 if not all(s["ok"] for s in store["status"].values()):
                     notice = "partial"
             elif json.dumps(store["series"], sort_keys=True) == before and had_data:
@@ -219,6 +363,9 @@ def get_payload(force=False, today=None):
             else:
                 errs = "; ".join(s.get("error", "") for s in store["status"].values() if not s["ok"])
                 print("Could not download prices: " + errs)  # details for the terminal; the page shows a short message
+                if past_years(today):  # a new year, but no connection yet: show the finished one meanwhile
+                    _last_failed = time.time()
+                    return past_payload(past_years(today)[0], today, "newYear")
                 raise RuntimeError("no-connection")
         fx, metals = live_rates(store, today, force=force or not fresh)
         values, key = live_overlay(fx, metals, today)
@@ -226,7 +373,10 @@ def get_payload(force=False, today=None):
         payload = analysis.build(store["series"], local, today, live=values, live_key=key)
         payload.update(
             live={"key": key, "fx_source": fx and fx.get("source"), "fx_at": fx and fx.get("at"),
-                  "metals_at": metals and metals.get("at")} if key else None,
+                  "metals_at": metals and metals.get("at"), "series": sorted(values)} if key else None,
+            strip=live_strip(store, fx, metals),  # same readings as the cards, so both always show the same prices
+            past=False,
+            years=[today.year] + past_years(today),
             fetched_at=store["fetched_at"],
             sources={s: source_id(store["sources"].get(s)) for s in SYMBOLS},
             labels=dict(sources.YAHOO_SYMBOLS),
@@ -241,6 +391,9 @@ def get_payload(force=False, today=None):
 # How often each live source may be asked (see tracker/live.py for the full rules, including back-off).
 FX_INTERVAL, METALS_INTERVAL, SHOPS_INTERVAL = 5 * 60, 60, 10 * 60  # seconds
 LIVE_MAX_AGE = 3 * 3600  # a "live" value older than this is not shown as live
+METAL_KEEP = 10 * 60     # when only one metal answers, the other keeps its last live price this long
+METAL_LIMITS = {"XAU": ("GC=F", 200, 100000, 0.20), "XAG": ("SI=F", 2, 5000, 0.40)}  # series, min, max, move vs daily
+METAL_REF_DAYS = 10      # the daily price is compared with only while it is this recent
 _fx = Throttle(FX_INTERVAL)
 _metals = Throttle(METALS_INTERVAL)
 _shops = Throttle(SHOPS_INTERVAL)
@@ -302,18 +455,34 @@ def fetch_live_fx(reference):
     raise FetchError("no plausible live exchange rate (%s)" % "; ".join(errors or ["far from the daily rate"]))
 
 
-def fetch_live_metals():
-    """Real-time gold and silver (USD per ounce). Keeps the previous value of a metal that failed this time."""
-    out, previous = {}, _metals.value or {}
+def metal_plausible(code, price, store=None, today=None):
+    """False for a price no market would show: out of all proportion, or too far from the latest daily price."""
+    sym, low, high, move = METAL_LIMITS[code]
+    if not low < price < high:
+        return False
+    day, ref = _latest(store, sym) if store else (None, None)
+    if not ref or ((today or dt.date.today()) - dt.date.fromisoformat(day)).days > METAL_REF_DAYS:
+        return True
+    return abs(price / ref - 1) <= move
+
+
+def fetch_live_metals(store=None):
+    """Real-time gold and silver (USD per ounce), each with the time it was read. A metal that fails (or answers
+    with an implausible price) keeps its previous live price for a few minutes, then falls back to the daily one."""
+    out, previous, now, answered = {}, _metals.value or {}, dt.datetime.now(), False
     with ThreadPoolExecutor(max_workers=2) as pool:
         futures = {code: pool.submit(sources.live_price, code) for code in ("XAU", "XAG")}
         for code, future in futures.items():
             try:
-                out[code] = future.result()
+                got = future.result()
+                if not metal_plausible(code, got["price"], store):
+                    raise ValueError("implausible price %s" % got["price"])
+                out[code], answered = dict(got, at=_now_iso()), True
             except (FetchError, ValueError, KeyError, TypeError):
-                if code in previous:
-                    out[code] = previous[code]
-    if not out:
+                old = previous.get(code)
+                if old and old.get("at") and (now - dt.datetime.fromisoformat(old["at"])).total_seconds() < METAL_KEEP:
+                    out[code] = old
+    if not answered:
         raise FetchError("gold-api.com did not answer")
     out["at"] = _now_iso()
     return out
@@ -334,7 +503,7 @@ def live_rates(store, today, force=False):
     reference = daily_reference(store)
     with ThreadPoolExecutor(max_workers=2) as pool:  # both at once: a slow source never delays the other
         fx = pool.submit(_fx.get, lambda: fetch_live_fx(reference), force)
-        metals = pool.submit(_metals.get, fetch_live_metals, force)
+        metals = pool.submit(_metals.get, lambda: fetch_live_metals(store), force)
         return _fresh(fx.result(), today), _fresh(metals.result(), today)
 
 
@@ -412,16 +581,35 @@ def live_payload(today=None):
     today = today or dt.date.today()
     store = load_store(today)
     fx, metals = live_rates(store, today)
+    strip = live_strip(store, fx, metals)
+    gold = (strip["metals"].get("XAU") or {}).get("usd_oz") or _latest(store, "GC=F")[1]
+    usd = fx["usd"] if fx else strip["fx_daily"]
+    strip["local"] = plausible_shops(shop_prices(store), gold * usd / analysis.OUNCE_G if gold and usd else None)
+    return strip
+
+
+def plausible_shops(local, gram24):
+    """Shop prices without the karats that are far from the global price (a misread page)."""
+    if not local or "error" in local or not gram24:
+        return local
+    good = {k: p for k, p in local["karats"].items()
+            if abs(p["sell"] / (gram24 * int(k) / 24.0) - 1) * 100 <= analysis.SUSPECT_PCT}
+    return dict(local, karats=good)
+
+
+def live_strip(store, fx, metals):
+    """What the live strip shows: live gold, silver and currencies next to the daily prices they compare with."""
     fx_day, fx_daily = _latest(store, "EGP=X")
     out_metals = {}
     for code, sym in (("XAU", "GC=F"), ("XAG", "SI=F")):
         if metals and code in metals:
             ref_day, ref = _latest(store, sym)
             out_metals[code] = {"usd_oz": metals[code]["price"], "updated_at": metals[code].get("updated_at"),
+                                "at": metals[code].get("at"),
                                 "ref": ref, "ref_date": ref_day}
     daily = daily_reference(store) or {}
     return {"metals": out_metals, "fx": fx, "fx_daily": fx_daily, "fx_date": fx_day, "fx_ref": daily,
-            "local": shop_prices(store), "fetched_at": _now_iso()}
+            "fetched_at": _now_iso()}
 
 
 CSV_LABELS_AR = {

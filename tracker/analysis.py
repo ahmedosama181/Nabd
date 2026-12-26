@@ -5,6 +5,7 @@ import datetime as dt
 import statistics
 
 OUNCE_G = 31.1034768  # grams per troy ounce
+SUSPECT_PCT = 15  # a shop price this far from the global price is most likely a misread page
 
 
 def add_months(day, n):
@@ -255,7 +256,7 @@ def _local_vs_derived(local, gold24_points):
                 "buy": prices["buy"],
                 "derived": derived,
                 "gap_pct": gap,
-                "suspect": gap is not None and abs(gap) > 15,  # likely a mis-parse - flagged in the UI
+                "suspect": gap is not None and abs(gap) > SUSPECT_PCT,  # flagged in the UI, used nowhere else
             }
         )
     return dict({k: v for k, v in local.items() if k != "karats"}, rows=rows)
