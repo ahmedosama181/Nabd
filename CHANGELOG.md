@@ -2,6 +2,22 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] - 2026-12-26
+
+### Added
+- New icon: a gold coin with a heartbeat cut through it. `Nabd.exe` starts Nabd on Windows with that icon.
+- The finished year is kept on 1 January and can be opened from a year menu; without a connection on New Year's Day it is shown until prices can be downloaded.
+
+### Fixed
+- The live strip, cards and charts are updated together every minute, so they always show the same price.
+- A shop price that was probably misread no longer appears in the live strip or the calculator.
+- Implausible live gold and silver prices are ignored, and a metal that stops answering is no longer shown as live.
+- Days missing from the history are asked for again on later days.
+- Starting Nabd twice opens the copy that is running (on Windows, two copies could share one port).
+- A damaged `data/store.json` is set aside and downloaded again instead of blocking Nabd.
+- Arabic: numbers come before their unit, and "3 أيام متتالية" uses the right plural.
+- Typing in the calculator is no longer interrupted when prices or settings change.
+
 ## [1.0.0] - 2026-10-01
 
 First public release.

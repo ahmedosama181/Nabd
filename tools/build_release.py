@@ -19,12 +19,13 @@ NAME = "Nabd"  # top folder inside the zip, and the zip's name
 FILES = [
     "Start-Mac.command",
     "Start-Windows.bat",
+    "Nabd.exe",
     "app.py",
     "LICENSE",
     "THIRD_PARTY_NOTICES.md",
     "tools/bootstrap-windows.ps1",
 ]
-FOLDERS = {"tracker": (".py",), "web": (".html", ".css", ".js")}  # folder -> file types to take
+FOLDERS = {"tracker": (".py",), "web": (".html", ".css", ".js", ".svg", ".png")}  # folder -> file types to take
 EXECUTABLE = {"Start-Mac.command"}
 
 HOW_TO_START = """Nabd - Egyptian pound market pulse
@@ -33,7 +34,7 @@ HOW_TO_START = """Nabd - Egyptian pound market pulse
 macOS:   double-click "Start-Mac.command".
          The first time, macOS may block it ("Apple could not verify..."): open
          System Settings > Privacy & Security, scroll to Security and click "Open Anyway".
-Windows: double-click "Start-Windows.bat".
+Windows: unzip the folder, then double-click "Nabd.exe" (or "Start-Windows.bat": both do the same).
          If "Windows protected your PC" appears, click "More info" > "Run anyway".
 
 Nabd opens in your browser. To stop it, close the window that opened with it.
@@ -48,7 +49,7 @@ More: https://github.com/ahmedosama181/Nabd
 
 ماك:     اضغط مرتين على "Start-Mac.command".
          في أول مرة قد يمنعه النظام: افتح إعدادات النظام > الخصوصية والأمان، ثم اضغط "فتح على أي حال".
-ويندوز:  اضغط مرتين على "Start-Windows.bat".
+ويندوز:  فك الضغط أولاً، ثم اضغط مرتين على "Nabd.exe" (أو "Start-Windows.bat"، فكلاهما يشغّل الأداة).
          لو ظهرت رسالة الحماية: اضغط "More info" ثم "Run anyway".
 
 تفتح الأداة في المتصفح. للإيقاف أغلق النافذة التي فتحت معها.

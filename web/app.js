@@ -62,6 +62,10 @@
       loadError: (m) => (m === "no-connection" ? "Could not download prices. Check your internet connection and press Refresh." : `Could not load prices: ${m}. Check your internet connection and press Refresh.`),
       refreshFailed: () => "Refresh failed. Showing the prices you already have.",
       offline: "Could not reach the price sources. Showing the last saved prices.",
+      year: "Year",
+      subtitlePast: (from, to) => `${from} – ${to}`,
+      pastYear: (y) => `This is ${y}, a finished year. Prices are the daily prices of that year; choose the current year to see live prices.`,
+      newYear: (y) => `A new year has started, but its prices could not be downloaded yet. Showing ${y} until there is a connection.`,
       partial: "Some sources did not answer this time. Missing days will be added on the next refresh.",
       noTrading: "No trading days yet this year. The price shown is the 31 December close.",
       summaryMixed: (b, bp, w, wp, since) => [`Since ${since}, the biggest rise is `, b, " (", bp, ") and the biggest fall is ", w, " (", wp, ")."],
@@ -109,7 +113,7 @@
         "Euro and pound sterling in pounds = their price in dollars × dollar price in pounds.",
         "The year starts from the last price of 31 December. Month by month compares each month's last price with the previous month's last price.",
         "Weekends and holidays have no new prices; the last known price is carried forward in the charts.",
-        "Only this year's prices are kept on your computer. On 1 January the saved prices are cleared and the new year starts.",
+        "The prices are kept on your computer. On 1 January a new year starts, and the finished year stays available from the year menu at the top.",
       ],
       hSources: "Data sources",
       sourceLine: (l, s) => `${l}: ${s || "not available"}`,
@@ -142,8 +146,8 @@
         atHigh: (n) => ["أعلى سعر هذا العام الآن: ", n, "."],
         atLow: (n) => ["أدنى سعر هذا العام الآن: ", n, "."],
         fromPeak: (n, hi, d, p) => [n, ": أعلى سعر هذا العام ", hi, " في ", d, "، والسعر الآن أقل بنسبة ", p, "."],
-        streakUp: (n, k) => [n, ": ارتفاع ", k, k <= 10 ? " أيام متتالية." : " يوماً متتالياً."],
-        streakDown: (n, k) => [n, ": انخفاض ", k, k <= 10 ? " أيام متتالية." : " يوماً متتالياً."],
+        streakUp: (n, k, count) => [n, ": ارتفاع ", k, count <= 10 ? " أيام متتالية." : " يوماً متتالياً."],
+        streakDown: (n, k, count) => [n, ": انخفاض ", k, count <= 10 ? " أيام متتالية." : " يوماً متتالياً."],
         jumpy: (n, v) => ["الأكثر تقلباً: ", n, " (حركة يومية معتادة نحو ", v, ")."],
         calm: (n, v) => ["الأكثر استقراراً: ", n, " (نحو ", v, " يومياً)."],
         bestMonth: (n, m, v) => ["أكبر قفزة شهرية: ", n, " في ", m, " (", v, ")."],
@@ -174,6 +178,10 @@
       loadError: (m) => (m === "no-connection" ? "تعذّر تنزيل الأسعار. تأكد من الاتصال بالإنترنت ثم اضغط تحديث." : `تعذّر تحميل الأسعار: ${m}. تأكد من الاتصال بالإنترنت ثم اضغط تحديث.`),
       refreshFailed: () => "فشل التحديث. يتم عرض الأسعار المحفوظة.",
       offline: "تعذّر الوصول لمصادر الأسعار. يتم عرض آخر أسعار محفوظة.",
+      year: "العام",
+      subtitlePast: (from, to) => `${from} – ${to}`,
+      pastYear: (y) => `هذا عام ${y}، وقد انتهى. الأسعار المعروضة هي الأسعار اليومية لذلك العام؛ اختر العام الحالي لرؤية الأسعار المباشرة.`,
+      newYear: (y) => `بدأ عام جديد، لكن تعذّر تنزيل أسعاره حتى الآن. يتم عرض عام ${y} لحين توفر الاتصال.`,
       partial: "بعض المصادر لم تستجب هذه المرة. الأيام الناقصة ستُضاف في التحديث القادم.",
       noTrading: "لا توجد أيام تداول بعد هذا العام. السعر المعروض هو سعر إغلاق 31 ديسمبر.",
       summaryMixed: (b, bp, w, wp, since) => [`منذ ${since}، الأكثر ارتفاعاً: `, b, " (", bp, ")، والأكثر انخفاضاً: ", w, " (", wp, ")."],
@@ -220,7 +228,7 @@
         "اليورو والإسترليني بالجنيه = سعرهما بالدولار × سعر الدولار بالجنيه.",
         "يبدأ العام من آخر سعر في 31 ديسمبر. مقارنة الشهور تقارن آخر سعر في كل شهر بآخر سعر في الشهر السابق.",
         "لا توجد أسعار جديدة في العطلات ونهاية الأسبوع؛ يُستخدم آخر سعر معروف في الرسوم.",
-        "يتم حفظ أسعار هذا العام فقط على جهازك. في 1 يناير تُمسح الأسعار المحفوظة ويبدأ العام الجديد.",
+        "تُحفظ الأسعار على جهازك. في 1 يناير يبدأ عام جديد، ويبقى العام المنتهي متاحاً من قائمة العام في أعلى الصفحة.",
       ],
       hSources: "مصادر البيانات",
       sourceLine: (l, s) => `${l}: ${s || "غير متاح"}`,
@@ -247,6 +255,7 @@
   shown = Array.isArray(shown) ? shown.filter((x) => IDS.includes(x)) : [];
   const state = {
     data: null, chart: null, live: null, loading: false,
+    year: null, tableOpen: false, // year: a finished year being looked at (null = the current one)
     lang: pick(store.get("lang", "en"), ["en", "ar"], "en"),
     karat: pick(store.get("karat", "21"), ["24", "21", "18"], "21"),
     theme: pick(store.get("theme", "auto"), ["auto", "light", "dark"], "auto"),
@@ -335,7 +344,8 @@
     $("csv").setAttribute("aria-label", t().csv);
     document.documentElement.dataset.mode = state.theme;
     $("theme").title = t().theme;
-    $("csv").href = "/api/export.csv?lang=" + L;
+    $("csv").href = "/api/export.csv?lang=" + L + (state.year ? "&year=" + state.year : "");
+    $("year").setAttribute("aria-label", t().year);
     [...$("karat").options].forEach((o) => { o.textContent = L === "ar" ? o.value : o.value + "k"; });
   }
   function applyTheme() {
@@ -347,6 +357,7 @@
   async function load(refresh, quiet) {
     if (state.loading) return;
     state.loading = true;
+    const year = state.year;
     const btn = $("refresh"), status = $("status"), progress = $("progress");
     btn.disabled = true;
     if (!quiet) progress.hidden = false;
@@ -354,37 +365,66 @@
     else { status.hidden = false; status.classList.remove("error"); status.textContent = t().loading; $("skeleton").hidden = false; }
     const slow = setTimeout(() => { if (!state.data) status.textContent = t().firstRun; }, 3500);
     try {
-      const res = await fetch("/api/data" + (refresh ? "?refresh=1" : ""));
+      const res = await fetch("/api/data" + (year ? "?year=" + year : refresh ? "?refresh=1" : ""));
       const body = await res.json();
       if (!res.ok) throw new Error(body.error || "HTTP " + res.status);
       const first = !state.data;
-      state.data = body;
+      state.data = body; state.live = body.strip; // one answer for the strip, the cards and the charts: they always agree
+      lastPoll = Date.now();
       status.hidden = true;
       $("skeleton").hidden = true;
       $("content").hidden = false;
       render();
-      if (quiet) schedule(); // a quiet reload follows a live poll that just happened
-      else pollLive().then(schedule);
+      schedule();
       if (first) setTimeout(() => document.body.classList.add("settled"), 1800);
     } catch (err) {
       if (!state.data) { $("skeleton").hidden = true; status.hidden = false; status.classList.add("error"); status.textContent = t().loadError(err.message); }
-      else if (!quiet) banner(t().refreshFailed(err.message));
+      else {
+        if (state.year === year) state.year = state.data.past && state.data.notice !== "newYear" ? state.data.year : null; // still showing what we had
+        renderYears();
+        if (!quiet) banner(t().refreshFailed(err.message));
+      }
     } finally {
       clearTimeout(slow);
       state.loading = false;
       btn.disabled = false; progress.hidden = true;
       $("content").classList.remove("loading");
+      if (state.year !== year && state.data && (state.data.past ? state.data.year : null) !== state.year) load(false); // another year was chosen meanwhile
     }
   }
   function banner(text) { $("banners").append(h("div", { class: "banner", role: "status" }, text)); }
   const fxName = (d) => ({ coinbase: "Coinbase", wise: "Wise" })[d && d.live && d.live.fx_source] || null;
 
   // ------------------------------------------------------------------ render
-  function render() {
-    if (!state.data) return;
+  // Redraw without losing the reader's place: keyboard focus, the text cursor and an open ⓘ survive.
+  function keepPlace(draw) {
+    const el = document.activeElement, id = el && el.id;
+    let sel = null;
+    try { sel = id && el.selectionStart != null ? [el.selectionStart, el.selectionEnd, el.selectionDirection] : null; } catch (e) { sel = null; }
+    draw();
+    const now = id && $(id);
+    if (now && now !== document.activeElement) {
+      now.focus({ preventScroll: true });
+      if (sel) now.setSelectionRange(...sel);
+    }
+    if (tipFor && !tipFor.isConnected) {
+      const text = tipFor.getAttribute("data-tip"), again = [...document.querySelectorAll(".hint")].find((x) => x.getAttribute("data-tip") === text);
+      if (again) showTip(again); else hideTip();
+    }
+  }
+  function render(quiet) { if (state.data) keepPlace(() => draw(quiet)); }
+  function renderYears() {
+    const sel = $("year"), years = (state.data && state.data.years) || [];
+    sel.hidden = years.length < 2;
+    sel.replaceChildren(...years.map((y) => h("option", { value: y, selected: y === state.data.year }, y)));
+  }
+  function draw(quiet) { // quiet: new prices only (once a minute), so nothing moves, animates or loses what was typed
     const d = state.data;
+    renderYears();
+    $("live").hidden = $("insights").hidden = document.querySelector(".tools").hidden = Boolean(d.past); // these speak about today
     $("banners").replaceChildren();
-    if (d.notice) banner(t()[d.notice] || d.notice);
+    if (d.notice) banner(typeof t()[d.notice] === "function" ? t()[d.notice](d.year) : t()[d.notice] || d.notice);
+    else if (d.past) banner(t().pastYear(d.year));
     if (Object.values(d.sources).some((s) => s === "yahoo" || s === "frankfurter")) banner(t().backup);
     if (d.assets.every((a) => a.kpis.n_days === 0)) banner(t().noTrading);
     d.warnings.forEach((w) => banner(w));
@@ -392,12 +432,13 @@
     const used = [...new Set(Object.values(d.sources).filter(Boolean))].map((s) => ({ daily: "currency-api", yahoo: "Yahoo Finance", frankfurter: "Frankfurter" })[s] || s);
     $("foot-sources").textContent = t().footSources(used.concat(["gold-api.com", fxName(d), d.local && d.local.source].filter(Boolean)).join(" · "));
     renderSummary();
-    renderInsights();
+    if (!d.past) renderInsights();
     renderCards();
     renderTabs();
-    renderChart();
-    renderCalc();
-    renderWhatIf();
+    renderChart(quiet);
+    if (!d.past) {
+      if (quiet && $("calc").firstChild) { updateCalc(); updateWhatIf(); } else { renderCalc(); renderWhatIf(); }
+    }
     renderLive();
     if ($("details").open) renderDetails();
   }
@@ -443,6 +484,8 @@
     if (!isLive(k.end_date) || !k.prev_date) return t().lastDay;
     return k.prev_date.slice(0, 10) === k.end_date.slice(0, 10) ? t().today : t().sinceDay(fmtDate(k.prev_date, false));
   }
+  const SYMBOL = { usd: "EGP=X", eur: "EURUSD=X", gbp: "GBPUSD=X", gold: "GC=F", silver: "SI=F" };
+  const hasLive = (id) => Boolean(state.data.live && (state.data.live.series || []).includes(SYMBOL[id])); // its own live price arrived
   let counted = false; // numbers count up from the 31 Dec price only on the first render
   function countUp(el, from, to, dec) {
     if (counted || matchMedia("(prefers-reduced-motion: reduce)").matches) { el.textContent = nf(to, dec); return; }
@@ -461,15 +504,15 @@
       const a = asset(keyOf(s.id)), k = a.kpis, c = color(s.slot);
       const priceEl = num(nf(k.start, a.decimals));
       countUp(priceEl, k.start, k.end, a.decimals);
-      const card = h("button", { type: "button", class: "kcard", style: "--c:" + c, "data-id": s.id, "aria-pressed": String(state.tab === "price" && state.focus === s.id) },
+      const card = h("button", { type: "button", class: "kcard", id: "card-" + s.id, style: "--c:" + c, "data-id": s.id, "aria-pressed": String(state.tab === "price" && state.focus === s.id) },
         h("span", { class: "kname" }, h("span", { class: "dot" }), nameOf(s.id)),
         h("span", { class: "kunit" }, t().units[s.id]),
         h("span", { class: "kprice" }, priceEl),
-        h("span", { class: "krow" }, pill(k.change_pct), h("span", { class: "kunit kyear" }, t().thisYear)),
+        h("span", { class: "krow" }, pill(k.change_pct), h("span", { class: "kunit kyear" }, state.data.past ? state.data.year : t().thisYear)),
         h("span", { class: "kfrom" }, fmtDate(k.start_date) + ": ", num(nf(k.start, a.decimals))),
         sparkline(a.key, c),
         h("span", { class: "ktoday" }, dayLabel(k) + " ", num(pct(k.change_1d_pct, 2)),
-          isLive(k.end_date) ? h("span", { class: "kbadge" }, h("i"), t().liveWord + " ", num(timeOf(k.end_date))) : null));
+          isLive(k.end_date) && hasLive(s.id) ? h("span", { class: "kbadge" }, h("i"), t().liveWord + " ", num(timeOf(k.end_date))) : null));
       card.addEventListener("click", () => {
         state.focus = s.id; state.tab = "price"; store.set("focus", s.id); store.set("tab", "price");
         syncCards(); renderTabs(); renderChart();
@@ -490,7 +533,7 @@
     chips.replaceChildren();
     for (const s of active()) {
       const on = state.tab === "price" ? state.focus === s.id : state.shown.has(s.id);
-      const chip = h("button", { type: "button", class: "chip", style: "--c:" + color(s.slot), "aria-pressed": String(on) }, h("i"), nameOf(s.id));
+      const chip = h("button", { type: "button", class: "chip", id: "chip-" + s.id, style: "--c:" + color(s.slot), "aria-pressed": String(on) }, h("i"), nameOf(s.id));
       chip.addEventListener("click", () => {
         if (state.tab === "price") { state.focus = s.id; store.set("focus", s.id); syncCards(); }
         else {
@@ -607,12 +650,13 @@
     },
   });
 
-  function renderChart() {
+  function renderChart(quiet) {
     const T = theme(), g = state.data.grid, act = active();
+    const open = quiet && state.chart && state.chart.tooltip ? state.chart.tooltip.getActiveElements().map((e) => ({ datasetIndex: e.datasetIndex, index: e.index })) : [];
     if (state.chart) { state.chart.destroy(); state.chart = null; }
     const opts = {
       responsive: true, maintainAspectRatio: false,
-      animation: reduceMotion() ? false : { duration: 700, easing: "easeOutQuart" },
+      animation: quiet || reduceMotion() ? false : { duration: 700, easing: "easeOutQuart" },
       transitions: { resize: { animation: { duration: 0 } } },
       layout: { padding: { left: 6, right: 6 } },
       interaction: { mode: "index", intersect: false },
@@ -698,6 +742,11 @@
     }
     if (window.Chart) {
       state.chart = new Chart(canvas, config);
+      const still = open.filter((e) => { const ds = config.data.datasets[e.datasetIndex]; return ds && e.index < ds.data.length; });
+      if (still.length) { // the reader was pointing at the chart: keep the bubble where it was
+        const p = state.chart.getDatasetMeta(still[0].datasetIndex).data[still[0].index];
+        state.chart.setActiveElements(still); state.chart.tooltip.setActiveElements(still, { x: p.x, y: p.y }); state.chart.update("none");
+      }
       requestAnimationFrame(fitChart);
       setTimeout(fitChart, 900); // after the entrance animation
     }
@@ -758,10 +807,10 @@
             h("td", {}, L.driverBase[s.id] + "  ", num(pct(dr.base_pct, 2))), h("td", {}, num(pct(dr.fx_pct, 2)))); })));
     }
 
-    // local gold shops
-    parts.push(h("h3", {}, L.hLocal), h("p", { class: "lead" }, L.leadLocal));
+    // local gold shops (today's prices: not for a finished year)
     const l = d.local;
-    if (!l || l.error || !l.rows) parts.push(h("p", { class: "lead" }, L.localError));
+    if (!d.past) parts.push(h("h3", {}, L.hLocal), h("p", { class: "lead" }, L.leadLocal));
+    if (d.past) { /* nothing */ } else if (!l || l.error || !l.rows) parts.push(h("p", { class: "lead" }, L.localError));
     else {
       parts.push(table([L.colKarat, L.colSell, L.colBuy, L.colImplied, L.colGap],
         l.rows.map((r) => h("tr", {}, h("td", {}, num(String(r.karat))), h("td", {}, num(nf(r.sell, 0))), h("td", {}, num(nf(r.buy, 0))),
@@ -775,20 +824,25 @@
     const colName = (k) => ({ gold_24: L.names.gold(24), gold_21: L.names.gold(21), gold_18: L.names.gold(18), gold_oz_usd: L.goldGlobal, silver_oz_usd: L.silverGlobal })[k] || L.names[k];
     const dataBox = h("div");
     const showBtn = h("button", { type: "button", class: "show-data" }, L.showData);
-    showBtn.addEventListener("click", () => {
+    const showTable = () => {
+      state.tableOpen = true;
       showBtn.remove();
       dataBox.append(table([L.colDate].concat(cols.map(colName)),
         g.dates.map((dd, i) => h("tr", isLive(dd) ? { class: "live-row-t" } : {}, h("td", {}, num(isLive(dd) ? dd.slice(0, 10) + " " + timeOf(dd) : dd), isLive(dd) ? " (" + L.liveWord + ")" : null),
           cols.map((k) => h("td", {}, num(nf(g.series[k][i], asset(k).decimals)))))).reverse(), "datatable stack-md"));
-    });
+    };
+    showBtn.addEventListener("click", showTable);
+    const oldTable = body.querySelector(".datatable"), scrolled = oldTable ? oldTable.scrollTop : 0;
     parts.push(h("h3", {}, L.hData), showBtn, dataBox);
 
     // how + sources
     parts.push(h("h3", {}, L.hHow), h("ul", { class: "lead" }, L.how.map((x) => h("li", {}, x))));
     parts.push(h("h3", {}, L.hSources), h("ul", { class: "lead" },
       Object.keys(d.sources).map((sym) => h("li", {}, L.sourceLine(state.lang === "ar" ? SYMBOL_AR[sym] || sym : d.labels[sym], L.sourceNames[d.sources[sym]] || d.sources[sym]))),
-      h("li", {}, L.localLine(l && l.source)), h("li", {}, L.liveLine), h("li", {}, L.liveFxLine(fxName(d)))));
+      d.past ? null : [h("li", {}, L.localLine(l && l.source)), h("li", {}, L.liveLine), h("li", {}, L.liveFxLine(fxName(d)))]));
+    if (state.tableOpen) showTable();
     body.replaceChildren(...parts);
+    if (state.tableOpen) body.querySelector(".datatable").scrollTop = scrolled;
   }
 
   // ------------------------------------------------------------------ "updated 5 min ago" + quiet auto-refresh
@@ -798,16 +852,8 @@
     const at = [d.fetched_at, d.live && d.live.fx_at, d.live && d.live.metals_at].filter(Boolean).sort().pop();
     const mins = Math.max(0, Math.floor((Date.now() - new Date(at).getTime()) / 60000));
     const sub = $("subtitle");
-    sub.textContent = t().subtitle(fmtDate(d.period.start), fmtDate(d.period.end), t().ago(mins));
+    sub.textContent = d.past ? t().subtitlePast(fmtDate(d.period.start), fmtDate(d.period.end)) : t().subtitle(fmtDate(d.period.start), fmtDate(d.period.end), t().ago(mins));
     sub.title = fmtTime(at);
-  }
-  let lastAuto = 0;
-  function maybeRefresh() { // the server re-downloads only when its data is older than 30 minutes
-    if (!state.data || state.loading || !inUse()) return;
-    if (Date.now() - new Date(state.data.fetched_at).getTime() < 31 * 60000) return;
-    if (Date.now() - lastAuto < 10 * 60000) return; // offline: don't retry more than every 10 minutes
-    lastAuto = Date.now();
-    load(false, true);
   }
 
   // ------------------------------------------------------------------ insights: plain-language facts
@@ -854,11 +900,11 @@
     else if (bottom) out.push({ icon: "peak", parts: L.atLow(b(bottom.id)) });
     const gold = enough.find((r) => r.id === "gold");
     if (gold && gold !== top && gold.k.end / gold.k.high - 1 <= -0.03) {
-      out.push({ icon: "peak", parts: L.fromPeak(b("gold"), num(nf(gold.k.high, 0) + " " + t().live.g), fmtDate(gold.k.high_date, false),
+      out.push({ icon: "peak", parts: L.fromPeak(b("gold"), [num(nf(gold.k.high, 0)), " " + t().live.g], fmtDate(gold.k.high_date, false),
         num(pct(Math.abs((gold.k.end / gold.k.high - 1) * 100)).slice(1))) });
     }
     const streaks = rows.map((r) => Object.assign({ id: r.id }, streakOf(perDay(r.a.key)))).sort((x, y) => y.n - x.n);
-    if (streaks.length && streaks[0].n >= 3) out.push({ icon: "streak", parts: (streaks[0].dirn > 0 ? L.streakUp : L.streakDown)(b(streaks[0].id), num(String(streaks[0].n))) });
+    if (streaks.length && streaks[0].n >= 3) out.push({ icon: "streak", parts: (streaks[0].dirn > 0 ? L.streakUp : L.streakDown)(b(streaks[0].id), num(String(streaks[0].n)), streaks[0].n) });
     const vol = rows.filter((r) => r.k.daily_volatility_pct != null).sort((x, y) => y.k.daily_volatility_pct - x.k.daily_volatility_pct);
     if (vol.length > 1) {
       out.push({ icon: "jumpy", parts: L.jumpy(b(vol[0].id), num(nf(vol[0].k.daily_volatility_pct, 1) + "%")) });
@@ -877,13 +923,7 @@
     if (item === "pound") return k("gold_21") == null ? null : k("gold_21") * 8;
     return k(item);
   }
-  function shopPrices() { // {karat: {sell, buy}}: the freshest Egyptian shop prices we have
-    const live = state.live && state.live.local && state.live.local.karats;
-    if (live) {
-      const out = {};
-      Object.keys(live).forEach((kt) => { out[Number(kt)] = live[kt]; });
-      return out;
-    }
+  function shopPrices() { // {karat: {sell, buy}}: the latest Egyptian shop prices, without likely misreadings
     const rows = state.data && state.data.local && state.data.local.rows;
     const out = {};
     (rows || []).filter((r) => !r.suspect).forEach((r) => { out[r.karat] = r; });
@@ -903,8 +943,8 @@
     const L = t().calc, box = $("calc");
     const seg = h("div", { class: "seg", role: "group", "aria-label": L.title },
       ["have", "spend"].map((m) => {
-        const btn = h("button", { type: "button", "aria-pressed": String(state.calcMode === m) }, L[m]);
-        btn.addEventListener("click", () => { state.calcMode = m; store.set("calcMode", m); renderCalc(); });
+        const btn = h("button", { type: "button", id: "calc-mode-" + m, "aria-pressed": String(state.calcMode === m) }, L[m]);
+        btn.addEventListener("click", () => { state.calcMode = m; store.set("calcMode", m); keepPlace(renderCalc); });
         return btn;
       }));
     const out = h("div", { class: "calc-out", "aria-live": "polite" });
@@ -986,11 +1026,11 @@
     clearTimeout(pollTimer);
     const off = !inUse();
     if (off !== paused) { paused = off; renderLive(); }
-    if (off || !state.data) return; // resumes on the next visibility, focus or input event
+    if (off || !state.data || state.year) return; // resumes on the next visibility, focus or input event
     pollTimer = setTimeout(tick, Math.max(0, lastPoll + LIVE_EVERY - Date.now()));
   }
   async function tick() {
-    if (inUse()) { await pollLive(); maybeRefresh(); }
+    if (inUse()) await pollLive();
     schedule();
   }
   function onActivity() {
@@ -1008,11 +1048,11 @@
   function pollLive() {
     if (polling) return polling; // one request at a time
     lastPoll = Date.now();
-    polling = fetch("/api/live")
+    polling = fetch("/api/data") // the server decides what is due: live prices every minute, daily rates every 30
       .then((res) => (res.ok ? res.json() : null))
-      .then((body) => { if (body) state.live = body; })
+      .then((body) => { if (body && !state.year && !state.loading) { state.data = body; state.live = body.strip; render(true); } })
       .catch(() => { /* keep the last values */ })
-      .then(() => { polling = null; renderLive(); updateCalc(); });
+      .then(() => { polling = null; });
     return polling;
   }
   function renderLive() {
@@ -1150,6 +1190,11 @@
   document.querySelectorAll("[data-lang]").forEach((b) => b.addEventListener("click", () => {
     state.lang = b.dataset.lang; store.set("lang", state.lang); applyLang(); render();
   }));
+  $("year").addEventListener("change", (e) => {
+    const y = Number(e.target.value);
+    state.year = y === state.data.years[0] ? null : y;
+    applyLang(); load(false);
+  });
   $("theme").addEventListener("click", () => {
     const order = ["auto", "light", "dark"];
     state.theme = order[(order.indexOf(state.theme) + 1) % 3]; store.set("theme", state.theme); applyTheme(); applyLang(); render();

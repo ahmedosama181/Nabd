@@ -103,6 +103,25 @@ def _daily_file(day):
     return None
 
 
+def _daily_series(rows):
+    """{series key: {date: value}} from [(day, that day's rates file)]."""
+    out = {key: {} for key, _, _ in DAILY_CODES}
+    for day, r in rows:
+        for key, code, invert in DAILY_CODES:
+            v = r.get(code)
+            if v:
+                out[key][day] = (1.0 / v) if invert else float(v)
+    return out
+
+
+def daily_days(days, workers=6):
+    """Daily rates for the given days only (days that don't answer are simply left out)."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        return _daily_series([(day, r) for day, r in zip(days, pool.map(_daily_file, days)) if r])
+
+
 def daily_history(start, end, workers=12):
     """Daily rates for every weekday in [start, end]: one small file per day, fetched in parallel.
 
@@ -126,13 +145,7 @@ def daily_history(start, end, workers=12):
         rows = [(day, r) for day, r in zip(days, pool.map(_daily_file, days)) if r]
     if len(rows) < 0.6 * len(days):
         raise FetchError("currency-api returned only %d of %d days" % (len(rows), len(days)))
-    out = {key: {} for key, _, _ in DAILY_CODES}
-    for day, r in rows:
-        for key, code, invert in DAILY_CODES:
-            v = r.get(code)
-            if v:
-                out[key][day] = (1.0 / v) if invert else float(v)
-    return out
+    return _daily_series(rows)
 
 
 def coinbase_fx():

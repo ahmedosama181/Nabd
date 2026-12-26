@@ -12,7 +12,7 @@
 ![macOS | Windows](https://img.shields.io/badge/runs%20on-macOS%20%7C%20Windows-lightgrey.svg)
 ![English | العربية](https://img.shields.io/badge/language-English%20%7C%20%D8%A7%D9%84%D8%B9%D8%B1%D8%A8%D9%8A%D8%A9-orange.svg)
 
-**[⬇ Download Nabd (ZIP, about 130 KB)](https://github.com/ahmedosama181/Nabd/releases/latest/download/Nabd.zip)** · [Releases](https://github.com/ahmedosama181/nabd/releases/latest) · [How to run it](#-quick-start) · [بالعربي](#-بالعربي)
+**[⬇ Download Nabd (ZIP, about 230 KB)](https://github.com/ahmedosama181/Nabd/releases/latest/download/Nabd.zip)** · [Releases](https://github.com/ahmedosama181/nabd/releases/latest) · [How to run it](#-quick-start) · [بالعربي](#-بالعربي)
 
 <img src="docs/screenshots/dashboard-en-dark.png" alt="Nabd dashboard in English, dark theme" width="100%">
 
@@ -47,7 +47,7 @@ Nabd is a small app that runs on your own computer and opens in your browser. It
 | | What to do | First time only |
 |---|---|---|
 | **macOS** | Double-click **`Start-Mac.command`** | macOS blocks downloaded scripts ("Apple could not verify…"). Open **System Settings → Privacy & Security**, scroll to *Security* and click **Open Anyway**. On macOS 15+ right-click → Open no longer works. |
-| **Windows** | Double-click **`Start-Windows.bat`** | If SmartScreen says "Windows protected your PC", click **More info → Run anyway**. |
+| **Windows** | Double-click **`Nabd.exe`** (or `Start-Windows.bat`: both do the same) | If SmartScreen says "Windows protected your PC", click **More info → Run anyway**. |
 
 Your browser opens Nabd at `http://127.0.0.1:8765/`. To stop it, close the terminal window that opened with it.
 
@@ -95,12 +95,12 @@ Every live source goes through one polite gatekeeper ([`tracker/live.py`](tracke
 
 - Live prices are fetched when Nabd starts, when you press **Refresh** (honoured at most every 30 seconds, however often you click), and then once a minute **only while you are using the page**. Nothing is fetched while Nabd is on another tab, after 3 minutes without using it (1 minute if you are working in another window), or while the computer sleeps. The live strip then shows **PAUSED**, and fresh prices come the moment you are back.
 - If a source fails or answers "too many requests", Nabd leaves it alone for 1 minute, then 2, 4, … up to 30 minutes, and keeps showing the last good price meanwhile. Only one request per source is ever in flight.
-- A live currency rate more than 10% away from the latest daily rate is shown only if Coinbase and Wise agree within 1%. A live price from an earlier day, or older than 3 hours, is not shown as live.
+- A live currency rate more than 10% away from the latest daily rate is shown only if Coinbase and Wise agree within 1%. A live gold price more than 20% away from the latest daily price (silver: 40%) is not used. A live price from an earlier day, or older than 3 hours, is not shown as live.
 - The sources' own limits: currency-api says "No Rate limits" ([README](https://github.com/fawazahmed0/exchange-api)); gold-api.com says "No Rate Limiting for real time prices" ([docs](https://gold-api.com/docs)); Coinbase publishes no limit for this public endpoint (its documented limit for API keys is 10,000 requests an hour, [rate limiting](https://docs.cdp.coinbase.com/coinbase-app/api-architecture/rate-limiting)).
 
 ## 🔒 Privacy
 
-Nabd runs entirely on your computer. There are no accounts, no tracking and no analytics. It only downloads public prices from the sources above. Your settings stay in your browser, and the prices are saved in `data/store.json` (about 30 KB). Only the current year is kept, plus the 31 December price; on 1 January the saved prices are cleared and the new year starts fresh.
+Nabd runs entirely on your computer. There are no accounts, no tracking and no analytics. It only downloads public prices from the sources above. Your settings stay in your browser, and the prices are saved in `data/store.json` (about 30 KB). On 1 January a new year starts; the finished year is kept in its own file (`data/store-2026.json`) and stays available from the year menu at the top.
 
 ## 🛠 Troubleshooting
 
@@ -108,7 +108,7 @@ Nabd runs entirely on your computer. There are no accounts, no tracking and no a
 |---|---|
 | macOS: "Apple could not verify…" | System Settings → Privacy & Security → **Open Anyway** (once). Or run `xattr -dr com.apple.quarantine ` followed by the Nabd folder in Terminal. |
 | "TLS certificate check failed" (Mac with python.org Python) | Run `Install Certificates.command` from `/Applications/Python 3.x/` once. |
-| Port 8765 is busy | Nabd picks the next free port and prints the address. |
+| Port 8765 is busy | If Nabd itself is already running, it opens that one. If another program uses the port, Nabd picks the next free port and prints the address. |
 | No internet | Nabd shows the last saved prices with a notice and tries again later. |
 | A section is empty | That source didn't answer; everything else keeps working. Press **Refresh** later. |
 | The live strip says **PAUSED** | Live prices pause while Nabd is on another tab or you are away. Move the mouse or tap the page and they update right away. |
@@ -137,6 +137,8 @@ web/                the page: index.html, style.css, app.js (+ Chart.js in web/v
 tools/              portable-Python setup for Windows, release zip builder
 Start-Mac.command   macOS launcher (also sets up Python if needed)
 Start-Windows.bat   Windows launcher (also sets up Python if needed)
+Nabd.exe            Windows starter with the Nabd icon: it only runs Start-Windows.bat (source: tools/launcher/Nabd.cs)
+assets/             the icon (macOS, Windows and SVG sources)
 ```
 
 Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). Version history is in [CHANGELOG.md](CHANGELOG.md).
@@ -149,7 +151,7 @@ Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). Version histo
 
 1. [حمّل الملف المضغوط Nabd.zip](https://github.com/ahmedosama181/Nabd/releases/latest/download/Nabd.zip) وفك الضغط.
 2. على **ماك**: اضغط مرتين على `Start-Mac.command`. في أول مرة: إعدادات النظام ← الخصوصية والأمان ← **فتح على أي حال**.
-3. على **ويندوز**: اضغط مرتين على `Start-Windows.bat`. لو ظهرت رسالة الحماية: **More info ← Run anyway**.
+3. على **ويندوز**: اضغط مرتين على `Nabd.exe`. لو ظهرت رسالة الحماية: **More info ← Run anyway**.
 
 لا تحتاج لتثبيت أي شيء: لو الجهاز ليس عليه بايثون، تقوم الأداة بتحميل نسخة خاصة بها تلقائياً في أول تشغيل. الأداة تعمل على جهازك فقط، بدون حسابات أو تتبع.
 

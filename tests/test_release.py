@@ -26,7 +26,7 @@ class ReleaseZip(unittest.TestCase):
         cls.zf.close()
 
     def test_everything_needed_to_run_is_inside(self):
-        need = {"Start-Mac.command", "Start-Windows.bat", "tools/bootstrap-windows.ps1", "app.py", "LICENSE",
+        need = {"Start-Mac.command", "Start-Windows.bat", "Nabd.exe", "tools/bootstrap-windows.ps1", "app.py", "LICENSE",
                 "How to start.txt", "web/index.html", "web/app.js", "web/style.css", "web/vendor/chart.umd.js"}
         need |= {"tracker/" + n for n in os.listdir(os.path.join(ROOT, "tracker")) if n.endswith(".py")}
         self.assertEqual(need - self.names, set())
