@@ -2,6 +2,7 @@
 (function () {
   "use strict";
 
+  const LRI = "\u2066", PDI = "\u2069"; // keep numbers left-to-right inside Arabic text
   // ------------------------------------------------------------------ strings
   const MONTHS = {
     en: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
@@ -25,6 +26,15 @@
         usd: "Dollar now", egp: "EGP", eur: "€", gbp: "£", sells: "sell", buys: "buy", today: "today", since: (d) => `since ${d}`, oz: "USD/oz", g: "EGP/g", at: (x) => `at ${x}`,
         info: "Gold and silver: gold-api.com, every minute. Dollar, euro and pound: Coinbase (Wise as a backup), every 5 minutes. Shops: an Egyptian gold price site, every 10 minutes. “Today” is the change from the latest daily price. Updates pause when you switch to another tab or leave the page idle, and resume as soon as you come back.",
       },
+      closedTag: "MARKETS CLOSED", closedWord: "last price",
+      closedInfo: "The world's gold and currency markets are closed for the weekend, so these are their last prices. They open again on Sunday night (Cairo time).",
+      missing: (names) => `Not available right now: ${names}. Everything else is unaffected.`,
+      update: (v) => `Nabd ${v} is available.`, updateLink: "Download it",
+      phone: {
+        button: "Phone", title: "Open Nabd on your phone", on: "Scan this code with your phone's camera, or type the address. The phone must be on the same Wi-Fi as this computer.",
+        safe: "Only a phone with this code can open it. It stops when you turn it off or close Nabd.", firewall: "If your computer asks whether to allow incoming connections, allow them.",
+        off: "Turn off", close: "Close", busy: "Preparing…", none: "This computer isn't connected to a home network, so a phone can't reach it. Connect to Wi-Fi and try again.",
+      },
       liveWord: "live", nowWord: "now", today: "Today:", sinceDay: (d) => `Since ${d}:`,
       insights: {
         atHigh: (n) => [n, " is at its highest price this year."],
@@ -40,12 +50,14 @@
         title: "How much is it worth?", have: "I have", spend: "My budget", amount: "Amount", budget: "Budget (EGP)",
         items: { gold_24: "grams of gold 24k", gold_21: "grams of gold 21k", gold_18: "grams of gold 18k", pound: "gold pounds (8 g of 21k)",
                  silver: "grams of silver", usd: "US dollars", eur: "euros", gbp: "British pounds" },
-        worth: "Worth today", shopBuys: "A gold shop would pay about", onBase: (d) => `On ${d}:`, egp: "EGP",
+        worth: "Worth today, at the market rate", shopPays: "A gold shop would pay about", global: "At the global price:", onBase: (d) => `On ${d}:`, egp: "EGP",
         budgetLead: "At today's prices this buys about:",
-        note: "Based on the latest prices on this page. Shops add their own margin when they sell.",
+        note: "Gold uses today's prices at Egyptian gold shops, when they can be read. Silver and currencies use market rates: a shop or bank pays a little less and charges a little more.",
       },
       whatif: {
         title: "What if?", amount: "Amount (EGP)", cash: "Kept as cash",
+        rate: "Your bank certificate, % a year", cert: (r) => `Bank certificate, ${r}%`,
+        note: "Gold includes the gap between what shops charge and what they pay today. Other costs, such as bank margins and making charges, are not included. The certificate is simple interest up to today.",
         lead: (d) => `If you had put this amount into each one on ${d}, today you would have:`,
       },
       backup: "The main price source didn't answer, so a backup source was used. Small differences are normal.",
@@ -89,7 +101,7 @@
         d7: "Change compared with 7 days ago.", d30: "Change compared with 30 days ago.",
         high: "Highest price this year and the day it happened.", low: "Lowest price this year and the day it happened.",
         avg: "Average daily price this year.",
-        vol: "How jumpy the price is: the typical size of one day's move. Higher = riskier.",
+        vol: "How jumpy the price is: on half of the days it moved less than this, on the other half more. Higher = riskier.",
         dd: "The biggest fall from a previous high this year.",
         best: "The calendar month with the biggest rise.", worst: "The calendar month with the biggest fall.",
       },
@@ -141,6 +153,15 @@
         usd: "الدولار الآن", egp: "جنيه", eur: "يورو", gbp: "إسترليني", sells: "بيع", buys: "شراء", today: "اليوم", since: (d) => `منذ ${d}`, oz: "دولار/أوقية", g: "جنيه/جرام", at: (x) => `الساعة ${x}`,
         info: "الذهب والفضة: gold-api.com كل دقيقة. الدولار واليورو والإسترليني: Coinbase (وWise كمصدر احتياطي) كل 5 دقائق. المحلات: موقع مصري لأسعار الذهب كل 10 دقائق. تغيّر «اليوم» محسوب مقارنةً بآخر سعر يومي. تتوقف التحديثات عند الانتقال لتبويب آخر أو ترك الصفحة دون استخدام، وتعود فور رجوعك.",
       },
+      closedTag: "الأسواق مغلقة", closedWord: "آخر سعر",
+      closedInfo: "أسواق الذهب والعملات العالمية مغلقة في عطلة نهاية الأسبوع، وهذه آخر أسعارها. تفتح من جديد مساء الأحد (بتوقيت القاهرة).",
+      missing: (names) => `غير متاح حالياً: ${names}. باقي الصفحة لا يتأثر.`,
+      update: (v) => `يتوفر إصدار جديد من نبض: ${LRI}${v}${PDI}.`, updateLink: "تنزيل الإصدار الجديد",
+      phone: {
+        button: "الهاتف", title: "افتح نبض على هاتفك", on: "امسح هذا الرمز بكاميرا الهاتف، أو اكتب العنوان. يجب أن يكون الهاتف على نفس شبكة الواي فاي مع هذا الكمبيوتر.",
+        safe: "لا يفتحه إلا هاتف معه هذا الرمز، ويتوقف عند إيقافه أو إغلاق نبض.", firewall: "لو سألك الكمبيوتر عن السماح بالاتصالات الواردة، اختر السماح.",
+        off: "إيقاف", close: "إغلاق", busy: "جارٍ التجهيز…", none: "هذا الكمبيوتر غير متصل بشبكة منزلية، لذلك لا يستطيع الهاتف الوصول إليه. اتصل بالواي فاي ثم حاول مرة أخرى.",
+      },
       liveWord: "مباشر", nowWord: "الآن", today: "اليوم:", sinceDay: (d) => `منذ ${d}:`,
       insights: {
         atHigh: (n) => ["أعلى سعر هذا العام الآن: ", n, "."],
@@ -156,12 +177,14 @@
         title: "كم تساوي؟", have: "عندي", spend: "ميزانيتي", amount: "الكمية", budget: "الميزانية (جنيه)",
         items: { gold_24: "جرام ذهب عيار 24", gold_21: "جرام ذهب عيار 21", gold_18: "جرام ذهب عيار 18", pound: "جنيه ذهب (8 جرام عيار 21)",
                  silver: "جرام فضة", usd: "دولار أمريكي", eur: "يورو", gbp: "جنيه إسترليني" },
-        worth: "قيمتها اليوم", shopBuys: "محل الذهب سيشتريها بنحو", onBase: (d) => `في ${d}:`, egp: "جنيه",
+        worth: "قيمتها اليوم بسعر السوق", shopPays: "محل الذهب سيشتريها بنحو", global: "بالسعر العالمي:", onBase: (d) => `في ${d}:`, egp: "جنيه",
         budgetLead: "بأسعار اليوم يمكنك شراء نحو:",
-        note: "حسب آخر الأسعار في هذه الصفحة. المحلات تضيف هامشها عند البيع.",
+        note: "الذهب محسوب بأسعار اليوم في محلات الذهب المصرية عند توفرها. الفضة والعملات بأسعار السوق: المحل أو البنك يشتري بأقل قليلاً ويبيع بأعلى قليلاً.",
       },
       whatif: {
         title: "ماذا لو؟", amount: "المبلغ (جنيه)", cash: "احتفظت به نقداً",
+        rate: "عائد شهادتك البنكية، % سنوياً", cert: (r) => `شهادة بنكية ${LRI}${r}%${PDI}`,
+        note: "الذهب محسوب بعد خصم الفرق بين سعري البيع والشراء في المحلات اليوم. لا يشمل الحساب تكاليف أخرى مثل هامش البنك والمصنعية. الشهادة محسوبة بعائد بسيط حتى اليوم.",
         lead: (d) => `لو وضعت هذا المبلغ في كل واحد منها في ${d}، لكان معك اليوم:`,
       },
       backup: "مصدر الأسعار الرئيسي لم يستجب، لذلك استُخدم مصدر احتياطي. الفروق الصغيرة طبيعية.",
@@ -204,7 +227,7 @@
         d7: "التغير مقارنةً بما قبل 7 أيام.", d30: "التغير مقارنةً بما قبل 30 يوماً.",
         high: "أعلى سعر هذا العام واليوم الذي حدث فيه.", low: "أدنى سعر هذا العام واليوم الذي حدث فيه.",
         avg: "متوسط السعر اليومي هذا العام.",
-        vol: "مدى تقلب السعر: الحجم المعتاد لحركة يوم واحد. كلما زاد كان أكثر مخاطرة.",
+        vol: "مدى تقلب السعر: في نصف الأيام تحرك أقل من هذه النسبة، وفي النصف الآخر أكثر. كلما زاد كان أكثر مخاطرة.",
         dd: "أكبر هبوط من أعلى سعر سابق خلال العام.",
         best: "الشهر الذي شهد أكبر ارتفاع.", worst: "الشهر الذي شهد أكبر انخفاض.",
       },
@@ -266,7 +289,8 @@
     calcItem: pick(store.get("calcItem", "gold_21"), CALC_ITEMS, "gold_21"),
     calcAmount: store.get("calcAmount", "10"),
     budget: store.get("budget", "10000"),
-    whatif: store.get("whatif", "10000"),
+    whatif: store.get("whatif", "10000"), cert: store.get("cert", ""),
+    phone: null, // what the phone panel shows (null = closed)
   };
   const t = () => T[state.lang];
   const isRtl = () => state.lang === "ar"; // in Arabic, time runs right to left (31 Dec on the right)
@@ -281,7 +305,6 @@
     for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
     return el;
   }
-  const LRI = "⁦", PDI = "⁩"; // keep numbers left-to-right inside Arabic text drawn on canvas
   const nf = (v, d) => (v == null ? "–" : new Intl.NumberFormat("en-US", { minimumFractionDigits: d, maximumFractionDigits: d }).format(v));
   const pct = (v, d = 1) => (v == null ? "–" : (v > 0 ? "+" : v < 0 ? "−" : "") + nf(Math.abs(v), d) + "%");
   const num = (text, cls) => h("span", { class: "num" + (cls ? " " + cls : "") }, text);
@@ -289,13 +312,15 @@
   const color = (slot) => cssVar("--series-" + slot);
   const dateParts = (s) => s.slice(0, 10).split("-").map(Number);
   const isLive = (s) => typeof s === "string" && s.length > 10; // the live point's key has a time: "2026-10-01T16:33"
+  const closed = () => Boolean(state.data && !state.data.past && state.data.market_open === false); // weekend: prices are the last ones, not live
+  const liveWord = () => (closed() ? t().closedWord : t().liveWord);
   const timeOf = (s) => s.slice(11, 16);
   function fmtDate(s, withYear = true) {
     const [y, m, d] = dateParts(s);
     return d + " " + MONTHS[state.lang === "ar" ? "ar" : "en"][m - 1] + (withYear ? " " + y : "");
   }
   // A point on a chart or in the table: its date, plus the time for the live point.
-  const fmtPoint = (s, withYear = true) => fmtDate(s, withYear) + (isLive(s) ? " · " + LRI + timeOf(s) + PDI + " (" + t().liveWord + ")" : "");
+  const fmtPoint = (s, withYear = true) => fmtDate(s, withYear) + (isLive(s) ? " · " + LRI + timeOf(s) + PDI + " (" + liveWord() + ")" : "");
   function fmtMonth(ym, long) {
     const [y, m] = dateParts(ym + "-01");
     return (state.lang === "ar" ? MONTHS.ar : long ? MONTHS.enLong : MONTHS.en)[m - 1] + (long ? " " + y : "");
@@ -346,6 +371,8 @@
     $("theme").title = t().theme;
     $("csv").href = "/api/export.csv?lang=" + L + (state.year ? "&year=" + state.year : "");
     $("year").setAttribute("aria-label", t().year);
+    $("phone-label").textContent = t().phone.button; $("phone").setAttribute("aria-label", t().phone.title);
+    keepPlace(renderPhone);
     [...$("karat").options].forEach((o) => { o.textContent = L === "ar" ? o.value : o.value + "k"; });
   }
   function applyTheme() {
@@ -427,7 +454,11 @@
     else if (d.past) banner(t().pastYear(d.year));
     if (Object.values(d.sources).some((s) => s === "yahoo" || s === "frankfurter")) banner(t().backup);
     if (d.assets.every((a) => a.kpis.n_days === 0)) banner(t().noTrading);
-    d.warnings.forEach((w) => banner(w));
+    if ((d.missing || []).length) banner(t().missing(d.missing.map(nameOf).join(state.lang === "ar" ? "، " : ", ")));
+    const app = d.app || {};
+    if (app.update) $("banners").append(h("div", { class: "banner", role: "status" }, t().update(app.update) + " ", h("a", { href: "https://github.com/ahmedosama181/Nabd/releases/latest", target: "_blank", rel: "noopener" }, t().updateLink)));
+    $("version").textContent = app.version ? "Nabd " + app.version : "";
+    $("phone").hidden = Boolean(app.phone) || !app.version;
     updateAgo();
     const used = [...new Set(Object.values(d.sources).filter(Boolean))].map((s) => ({ daily: "currency-api", yahoo: "Yahoo Finance", frankfurter: "Frankfurter" })[s] || s);
     $("foot-sources").textContent = t().footSources(used.concat(["gold-api.com", fxName(d), d.local && d.local.source].filter(Boolean)).join(" · "));
@@ -512,7 +543,7 @@
         h("span", { class: "kfrom" }, fmtDate(k.start_date) + ": ", num(nf(k.start, a.decimals))),
         sparkline(a.key, c),
         h("span", { class: "ktoday" }, dayLabel(k) + " ", num(pct(k.change_1d_pct, 2)),
-          isLive(k.end_date) && hasLive(s.id) ? h("span", { class: "kbadge" }, h("i"), t().liveWord + " ", num(timeOf(k.end_date))) : null));
+          isLive(k.end_date) && hasLive(s.id) ? h("span", { class: "kbadge" + (closed() ? " closed" : "") }, h("i"), liveWord() + " ", num(timeOf(k.end_date))) : null));
       card.addEventListener("click", () => {
         state.focus = s.id; state.tab = "price"; store.set("focus", s.id); store.set("tab", "price");
         syncCards(); renderTabs(); renderChart();
@@ -786,7 +817,7 @@
         return h("tr", {}, h("td", {}, h("span", { class: "dot", style: "--c:" + slotColor(key) }), label(a)),
           h("td", {}, num(nf(k.end, a.decimals))), pctCell(k.change_pct), pctCell(k.change_1d_pct), pctCell(k.change_7d_pct), pctCell(k.change_30d_pct),
           h("td", {}, num(nf(k.high, a.decimals)), " · " + short(k.high_date)), h("td", {}, num(nf(k.low, a.decimals)), " · " + short(k.low_date)),
-          h("td", {}, num(nf(k.average, a.decimals))), h("td", {}, num(k.daily_volatility_pct == null ? "–" : nf(k.daily_volatility_pct, 2) + "%")),
+          h("td", {}, num(nf(k.average, a.decimals))), h("td", {}, num(k.typical_move_pct == null ? "–" : nf(k.typical_move_pct, 2) + "%")),
           h("td", {}, num(pct(k.max_drawdown_pct))), h("td", {}, monthCell(k.best_month)), h("td", {}, monthCell(k.worst_month))); }), "stack-md"), glossary);
 
     // month by month
@@ -828,7 +859,7 @@
       state.tableOpen = true;
       showBtn.remove();
       dataBox.append(table([L.colDate].concat(cols.map(colName)),
-        g.dates.map((dd, i) => h("tr", isLive(dd) ? { class: "live-row-t" } : {}, h("td", {}, num(isLive(dd) ? dd.slice(0, 10) + " " + timeOf(dd) : dd), isLive(dd) ? " (" + L.liveWord + ")" : null),
+        g.dates.map((dd, i) => h("tr", isLive(dd) ? { class: "live-row-t" } : {}, h("td", {}, num(isLive(dd) ? dd.slice(0, 10) + " " + timeOf(dd) : dd), isLive(dd) ? " (" + liveWord() + ")" : null),
           cols.map((k) => h("td", {}, num(nf(g.series[k][i], asset(k).decimals)))))).reverse(), "datatable stack-md"));
     };
     showBtn.addEventListener("click", showTable);
@@ -874,7 +905,8 @@
   }
   function perDay(key) { // one value per day: the live point replaces today's daily value
     const g = state.data.grid, out = [];
-    g.dates.forEach((d, i) => { if (i && d.slice(0, 10) === g.dates[i - 1].slice(0, 10)) out[out.length - 1] = g.series[key][i]; else out.push(g.series[key][i]); });
+    g.dates.forEach((d, i) => { if (closed() && isLive(d)) return; // a weekend is not a trading day
+      if (i && d.slice(0, 10) === g.dates[i - 1].slice(0, 10)) out[out.length - 1] = g.series[key][i]; else out.push(g.series[key][i]); });
     return out;
   }
   function streakOf(vals) { // consecutive moves in the same direction up to the latest day (flat days skipped)
@@ -905,10 +937,10 @@
     }
     const streaks = rows.map((r) => Object.assign({ id: r.id }, streakOf(perDay(r.a.key)))).sort((x, y) => y.n - x.n);
     if (streaks.length && streaks[0].n >= 3) out.push({ icon: "streak", parts: (streaks[0].dirn > 0 ? L.streakUp : L.streakDown)(b(streaks[0].id), num(String(streaks[0].n)), streaks[0].n) });
-    const vol = rows.filter((r) => r.k.daily_volatility_pct != null).sort((x, y) => y.k.daily_volatility_pct - x.k.daily_volatility_pct);
+    const vol = rows.filter((r) => r.k.typical_move_pct != null).sort((x, y) => y.k.typical_move_pct - x.k.typical_move_pct);
     if (vol.length > 1) {
-      out.push({ icon: "jumpy", parts: L.jumpy(b(vol[0].id), num(nf(vol[0].k.daily_volatility_pct, 1) + "%")) });
-      out.push({ icon: "calm", parts: L.calm(b(vol[vol.length - 1].id), num(nf(vol[vol.length - 1].k.daily_volatility_pct, 1) + "%")) });
+      out.push({ icon: "jumpy", parts: L.jumpy(b(vol[0].id), num(nf(vol[0].k.typical_move_pct, 1) + "%")) });
+      out.push({ icon: "calm", parts: L.calm(b(vol[vol.length - 1].id), num(nf(vol[vol.length - 1].k.typical_move_pct, 1) + "%")) });
     }
     const best = rows.filter((r) => r.k.best_month).sort((x, y) => y.k.best_month.change_pct - x.k.best_month.change_pct)[0];
     if (best && best.k.best_month.change_pct > 0) out.push({ icon: "month", parts: L.bestMonth(b(best.id), fmtMonth(best.k.best_month.month, true), num(pct(best.k.best_month.change_pct))) });
@@ -929,10 +961,10 @@
     (rows || []).filter((r) => !r.suspect).forEach((r) => { out[r.karat] = r; });
     return out;
   }
-  function shopBuy(item) {
+  function shop(item, side) { // what a shop pays ("buy") or charges ("sell") today for one unit; null when not known
     const karat = item === "pound" ? 21 : item.indexOf("gold_") === 0 ? Number(item.slice(5)) : null;
-    const p = karat && shopPrices()[karat];
-    return p && p.buy ? p.buy * (item === "pound" ? 8 : 1) : null;
+    const l = state.data.local, p = karat && l && Date.now() - new Date(l.fetched_at).getTime() < 24 * 3600000 && shopPrices()[karat];
+    return p && p.buy > 0 && p.sell >= p.buy ? p[side] * (item === "pound" ? 8 : 1) : null;
   }
   function amountInput(id, value, label, onInput) {
     const input = h("input", { id, type: "text", inputmode: "decimal", autocomplete: "off", dir: "ltr", value, "aria-label": label });
@@ -968,11 +1000,12 @@
     if (!out) return;
     if (state.calcMode === "have") {
       const qty = parseAmount(state.calcAmount), item = state.calcItem;
-      const now = unitPrice(item, "end"), then = unitPrice(item, "start"), shop = shopBuy(item);
+      const now = unitPrice(item, "end"), then = unitPrice(item, "start"), pays = shop(item, "buy");
       if (qty == null || now == null) { out.replaceChildren(h("p", { class: "calc-big" }, "–")); return; }
       const v = qty * now, v0 = then == null ? null : qty * then;
-      const lines = [h("span", { class: "calc-label" }, L.worth), h("p", { class: "calc-big" }, num(nf(v, v >= 100 ? 0 : 2)), " ", h("small", {}, L.egp))];
-      if (shop != null) lines.push(h("p", { class: "calc-line" }, L.shopBuys + " ", h("b", {}, num(nf(qty * shop, 0))), " " + L.egp));
+      const main = pays == null ? v : qty * pays; // for gold, the amount you would really get
+      const lines = [h("span", { class: "calc-label" }, pays == null ? L.worth : L.shopPays), h("p", { class: "calc-big" }, num(nf(main, main >= 100 ? 0 : 2)), " ", h("small", {}, L.egp))];
+      if (pays != null) lines.push(h("p", { class: "calc-line" }, L.global + " ", h("b", {}, num(nf(v, v >= 100 ? 0 : 2))), " " + L.egp));
       if (v0 != null) {
         const diff = v - v0;
         lines.push(h("p", { class: "calc-line" }, L.onBase(baseDate()) + " ", num(nf(v0, v0 >= 100 ? 0 : 2)), " " + L.egp + " · ",
@@ -985,7 +1018,7 @@
       if (budget == null) { out.replaceChildren(h("p", { class: "calc-big" }, "–")); return; }
       const items = ["gold_" + state.karat, "pound", "silver", "usd", "eur", "gbp"].filter((it) => unitPrice(it, "end"));
       out.replaceChildren(h("span", { class: "calc-label" }, L.budgetLead),
-        h("ul", { class: "buys" }, items.map((it) => h("li", {}, h("b", {}, num(nf(budget / unitPrice(it, "end"), 2))), h("span", {}, L.items[it])))));
+        h("ul", { class: "buys" }, items.map((it) => h("li", {}, h("b", {}, num(nf(budget / (shop(it, "sell") || unitPrice(it, "end")), 2))), h("span", {}, L.items[it])))));
     }
   }
 
@@ -993,9 +1026,10 @@
   function renderWhatIf() {
     const L = t().whatif, box = $("whatif");
     box.replaceChildren(h("div", { class: "tool-head" }, h("h2", {}, L.title)),
-      h("div", { class: "calc-form" }, amountInput("whatif-amount", state.whatif, L.amount, (e) => { state.whatif = e.target.value; store.set("whatif", e.target.value); updateWhatIf(); })),
+      h("div", { class: "calc-form" }, amountInput("whatif-amount", state.whatif, L.amount, (e) => { state.whatif = e.target.value; store.set("whatif", e.target.value); updateWhatIf(); }),
+        amountInput("whatif-rate", state.cert, L.rate, (e) => { state.cert = e.target.value; store.set("cert", e.target.value); updateWhatIf(); })),
       h("p", { class: "tool-note lead-in" }, L.lead(baseDate())),
-      h("div", { class: "wif", "aria-live": "polite" }));
+      h("div", { class: "wif", "aria-live": "polite" }), h("p", { class: "tool-note" }, L.note));
     updateWhatIf();
   }
   function updateWhatIf() {
@@ -1003,7 +1037,15 @@
     if (!list) return;
     const amt = parseAmount(state.whatif);
     if (!amt) { list.replaceChildren(); return; }
-    const rows = active().map((s) => { const k = asset(keyOf(s.id)).kpis; return { name: nameOf(s.id), c: color(s.slot), v: (amt * k.end) / k.start, p: k.change_pct }; });
+    const rows = active().map((s) => { const k = asset(keyOf(s.id)).kpis; 
+      const key = keyOf(s.id), sell = shop(key, "sell"), v = (amt * k.end) / k.start * (sell ? shop(key, "buy") / sell : 1);
+      return { name: nameOf(s.id), c: color(s.slot), v, p: (v / amt - 1) * 100 }; });
+    const rate = parseAmount(String(state.cert).replace(/[%٪]/g, ""));
+    if (rate && rate <= 100) {
+      const day = (x) => Date.UTC(...dateParts(x).map((n, i) => (i === 1 ? n - 1 : n)));
+      const p = (rate * (day(state.data.period.end) - day(state.data.period.base_date))) / 86400000 / 365;
+      rows.push({ name: L.cert(rate), c: cssVar("--ink-2"), v: amt * (1 + p / 100), p });
+    }
     rows.push({ name: L.cash, c: cssVar("--ink-3"), v: amt, p: 0, cash: true });
     rows.sort((x, y) => y.v - x.v);
     const max = Math.max.apply(null, rows.map((r) => r.v));
@@ -1094,8 +1136,8 @@
     const stamps = [xau && xau.updated_at, fx && fx.at].filter(Boolean).map((x) => new Date(x).getTime()).filter((x) => !isNaN(x));
     const stamp = new Date(stamps.length ? Math.max(...stamps) : lv.fetched_at);
     const hhmm = String(stamp.getHours()).padStart(2, "0") + ":" + String(stamp.getMinutes()).padStart(2, "0");
-    box.classList.toggle("paused", paused);
-    box.replaceChildren(h("div", { class: "live-tag" }, h("i", { class: "live-dot" }), h("b", {}, paused ? L.paused : L.tag), hint(L.info),
+    box.classList.toggle("paused", paused || closed());
+    box.replaceChildren(h("div", { class: "live-tag" }, h("i", { class: "live-dot" }), h("b", {}, closed() ? t().closedTag : paused ? L.paused : L.tag), hint(closed() ? t().closedInfo : L.info),
       h("span", { class: "live-time" }, num(L.at(hhmm)))), ...items);
     box.hidden = false;
   }
@@ -1194,6 +1236,37 @@
     const y = Number(e.target.value);
     state.year = y === state.data.years[0] ? null : y;
     applyLang(); load(false);
+  });
+  // ------------------------------------------------------------------ open on your phone (off until asked for)
+  async function phoneCall(path) {
+    try {
+      const res = await fetch("/api/phone" + path, path ? { method: "POST", headers: { "X-Nabd": "1" } } : {});
+      return await res.json();
+    } catch (e) { return { error: "no-network" }; }
+  }
+  function qrCode(rows) {
+    const n = rows.length + 8, svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"), p = document.createElementNS(svg.namespaceURI, "path");
+    svg.setAttribute("viewBox", `0 0 ${n} ${n}`); svg.setAttribute("class", "qr"); svg.setAttribute("role", "img"); svg.setAttribute("aria-label", t().phone.title);
+    p.setAttribute("d", rows.map((r, y) => [...r].map((c, x) => (c === "1" ? `M${x + 4} ${y + 4}h1v1h-1z` : "")).join("")).join(""));
+    svg.append(p);
+    return svg;
+  }
+  function renderPhone() {
+    const L = t().phone, box = $("phone-panel"), p = state.phone;
+    box.hidden = !p;
+    $("phone").setAttribute("aria-expanded", String(Boolean(p)));
+    if (!p) return;
+    const btn = (id, text, fn) => { const b = h("button", { type: "button", id }, text); b.addEventListener("click", fn); return b; };
+    const shut = () => { state.phone = null; renderPhone(); $("phone").focus(); };
+    box.replaceChildren(...(p.on ? [qrCode(p.qr)] : []), h("div", { class: "phone-text" }, h("h2", {}, L.title),
+      p.busy ? h("p", {}, L.busy) : p.on ? [h("p", {}, L.on), h("p", { class: "phone-url", dir: "ltr" }, p.url), h("p", { class: "tool-note" }, L.safe + " " + L.firewall)] : h("p", {}, L.none),
+      h("div", { class: "phone-actions" }, p.on ? btn("phone-off", L.off, async () => { await phoneCall("/stop"); shut(); }) : null, btn("phone-close", L.close, shut))));
+  }
+  $("phone").addEventListener("click", async () => {
+    if (state.phone) { state.phone = null; renderPhone(); return; }
+    state.phone = { busy: true }; renderPhone();
+    const got = await phoneCall("/start");
+    if (state.phone) { state.phone = got; renderPhone(); }
   });
   $("theme").addEventListener("click", () => {
     const order = ["auto", "light", "dark"];

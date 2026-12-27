@@ -26,11 +26,12 @@ class ReleaseZip(unittest.TestCase):
         cls.zf.close()
 
     def test_everything_needed_to_run_is_inside(self):
-        need = {"Start-Mac.command", "Start-Windows.bat", "Nabd.exe", "tools/bootstrap-windows.ps1", "app.py", "LICENSE",
+        need = {"Start-Mac.command", "Start-Windows.bat", "Nabd.exe", "assets/nabd.icns", "tools/bootstrap-windows.ps1", "app.py", "LICENSE",
                 "How to start.txt", "web/index.html", "web/app.js", "web/style.css", "web/vendor/chart.umd.js"}
         need |= {"tracker/" + n for n in os.listdir(os.path.join(ROOT, "tracker")) if n.endswith(".py")}
         self.assertEqual(need - self.names, set())
-        html = open(os.path.join(ROOT, "web", "index.html"), encoding="utf-8").read()
+        with open(os.path.join(ROOT, "web", "index.html"), encoding="utf-8") as fh:
+            html = fh.read()
         for ref in re.findall(r'(?:src|href)="([^":#/][^":#]*)"', html):  # every local file the page loads
             self.assertIn("web/" + ref, self.names)
 
@@ -50,7 +51,7 @@ class ReleaseZip(unittest.TestCase):
     def test_unzipped_app_starts(self):
         out = tempfile.mkdtemp()
         self.zf.extractall(out)
-        code = "import app, tracker.collect, tracker.live; print('ok')"
+        code = "import sys; sys.path.insert(0, '.'); import app, tracker.collect, tracker.live; print('ok')"
         res = subprocess.run([sys.executable, "-c", code], cwd=os.path.join(out, "Nabd"),
                              stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True, timeout=60)
         self.assertEqual(res.stdout.strip(), "ok", res.stderr)

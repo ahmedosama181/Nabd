@@ -12,7 +12,7 @@
 ![macOS | Windows](https://img.shields.io/badge/runs%20on-macOS%20%7C%20Windows-lightgrey.svg)
 ![English | العربية](https://img.shields.io/badge/language-English%20%7C%20%D8%A7%D9%84%D8%B9%D8%B1%D8%A8%D9%8A%D8%A9-orange.svg)
 
-**[⬇ Download Nabd (ZIP, about 230 KB)](https://github.com/ahmedosama181/Nabd/releases/latest/download/Nabd.zip)** · [Releases](https://github.com/ahmedosama181/nabd/releases/latest) · [How to run it](#-quick-start) · [بالعربي](#-بالعربي)
+**[⬇ Download Nabd (ZIP, about 350 KB)](https://github.com/ahmedosama181/Nabd/releases/latest/download/Nabd.zip)** · [Releases](https://github.com/ahmedosama181/nabd/releases/latest) · [How to run it](#-quick-start) · [بالعربي](#-بالعربي)
 
 <img src="docs/screenshots/dashboard-en-dark.png" alt="Nabd dashboard in English, dark theme" width="100%">
 
@@ -26,10 +26,11 @@ Nabd is a small app that runs on your own computer and opens in your browser. It
 - **Plain-language summary and insights**: what rose most and fell most, whether the pound got stronger or weaker, the year's peak and how far below it gold is now, the most jumpy and most stable asset, streaks.
 - **Five price cards**: the live price, % up or down this year, the 31 December price, a trend line and today's change.
 - **One chart, three views**: *Price* (with the year's highest and lowest points marked), *Compare all* (everything starts at 100), *Month by month*. Every tooltip shows the % change. Save any chart as an image.
-- **"How much is it worth?"**: grams of gold (24k / 21k / 18k), Egyptian gold pounds (8 g of 21k), silver or foreign cash, converted to EGP, with what a gold shop would pay and the change since 31 December. Or the reverse: what your budget buys.
-- **"What if?"**: what an amount would be worth today if you had put it into each asset on 31 December, compared with keeping cash.
+- **"How much is it worth?"**: grams of gold (24k / 21k / 18k), Egyptian gold pounds (8 g of 21k), silver or foreign cash, converted to EGP, starting with what a gold shop would pay today, and the change since 31 December. Or the reverse: what your budget buys.
+- **"What if?"**: what an amount would be worth today if you had put it into each asset on 31 December, compared with keeping cash or a bank certificate.
 - **All the numbers** for those who want them: change over 1 / 7 / 30 days, highs and lows, averages, daily swing, biggest drop, best and worst month, what moved each price, daily data table, CSV export for Excel.
-- **English and Arabic**, with a true right-to-left layout in Arabic (numbers stay 0-9), light / dark / automatic theme, phone-friendly.
+- **English and Arabic**, with a true right-to-left layout in Arabic (numbers stay 0-9), light / dark / automatic theme.
+- **On your phone too**: press **Phone** and scan the code (same Wi-Fi; off until you ask for it).
 
 <table>
 <tr>
@@ -58,7 +59,7 @@ Your browser opens Nabd at `http://127.0.0.1:8765/`. To stop it, close the termi
 | Windows | python.org "embeddable" Python 3.12.10 (~11 MB) | SHA-256 pinned in [`tools/bootstrap-windows.ps1`](tools/bootstrap-windows.ps1) |
 | macOS | python-build-standalone 3.12.14 (Apple Silicon or Intel, ~20 MB) | SHA-256 checked against the release's `SHA256SUMS` |
 
-Prefer the terminal? `python3 app.py` (macOS/Linux) or `py -3 app.py` (Windows). Options: `--port 9000`, `--no-browser`.
+Prefer the terminal? `python3 app.py` (macOS/Linux) or `py -3 app.py` (Windows). Options: `--port 9000`, `--no-browser`, `--no-update-check`.
 
 ## 🔢 How the numbers are calculated
 
@@ -100,7 +101,7 @@ Every live source goes through one polite gatekeeper ([`tracker/live.py`](tracke
 
 ## 🔒 Privacy
 
-Nabd runs entirely on your computer. There are no accounts, no tracking and no analytics. It only downloads public prices from the sources above. Your settings stay in your browser, and the prices are saved in `data/store.json` (about 30 KB). On 1 January a new year starts; the finished year is kept in its own file (`data/store-2026.json`) and stays available from the year menu at the top.
+Nabd runs entirely on your computer. There are no accounts, no tracking and no analytics. It only downloads public prices from the sources above and asks GitHub once a day whether there is a newer version (`--no-update-check` turns that off). Your settings stay in your browser, and the prices are saved in `data/store.json` (about 30 KB). On 1 January a new year starts; the finished year is kept in its own file (`data/store-2026.json`) and stays available from the year menu at the top.
 
 ## 🛠 Troubleshooting
 
@@ -111,6 +112,8 @@ Nabd runs entirely on your computer. There are no accounts, no tracking and no a
 | Port 8765 is busy | If Nabd itself is already running, it opens that one. If another program uses the port, Nabd picks the next free port and prints the address. |
 | No internet | Nabd shows the last saved prices with a notice and tries again later. |
 | A section is empty | That source didn't answer; everything else keeps working. Press **Refresh** later. |
+| The phone can't open Nabd | Both must be on the same Wi-Fi (not a guest network), and the computer's firewall must allow incoming connections for Python. |
+| The live strip says **MARKETS CLOSED** | World gold and currency markets close from Friday night to Sunday night. The last prices are shown. |
 | The live strip says **PAUSED** | Live prices pause while Nabd is on another tab or you are away. Move the mouse or tap the page and they update right away. |
 
 ## 🧑‍💻 For developers
@@ -132,6 +135,8 @@ tracker/
   collect.py        the yearly store, incremental updates, live prices, CSV export
   live.py           polite access to live sources: throttling, back-off, one request at a time
   analysis.py       EGP conversion and all KPIs (pure functions)
+  updates.py        asks GitHub once a day for a newer version
+  qr.py             the code shown by "Open on your phone"
   fetch.py          small HTTP helper with retries
 web/                the page: index.html, style.css, app.js (+ Chart.js in web/vendor)
 tools/              portable-Python setup for Windows, release zip builder

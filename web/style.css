@@ -16,10 +16,10 @@
   --up: #08743a;   --up-bg: rgba(16, 150, 80, .12);
   --down: #b42318; --down-bg: rgba(220, 50, 40, .11);
   --series-1: #2a78d6; /* USD    */
-  --series-2: #eb6834; /* EUR    */
-  --series-3: #1baf7a; /* GBP    */
-  --series-4: #eda100; /* Gold   */
-  --series-5: #e87ba4; /* Silver */
+  --series-2: #5b3aa6; /* EUR    */
+  --series-3: #0f8a5f; /* GBP    */
+  --series-4: #bd8400; /* Gold   */
+  --series-5: #e0569a; /* Silver */
   --aurora-1: rgba(237, 161, 0, .22);
   --aurora-2: rgba(42, 120, 214, .14);
   --aurora-3: rgba(232, 123, 164, .14);
@@ -35,7 +35,7 @@
     --ink: #f5f4ef; --ink-2: #cfcdc4; --ink-3: #a3a196;
     --line: rgba(255, 255, 255, .10); --grid: rgba(255, 255, 255, .07); --accent: #4d95ec;
     --up: #5fd08d; --up-bg: rgba(95, 208, 141, .14); --down: #ff8a80; --down-bg: rgba(255, 110, 100, .14);
-    --series-1: #3987e5; --series-2: #d95926; --series-3: #199e70; --series-4: #c98500; --series-5: #d55181;
+    --series-1: #4d95ec; --series-2: #8a5ae0; --series-3: #199e70; --series-4: #c98500; --series-5: #ea6a9a;
     --aurora-1: rgba(224, 160, 14, .20); --aurora-2: rgba(57, 135, 229, .16); --aurora-3: rgba(213, 81, 129, .14);
     --shadow: 0 1px 0 rgba(255, 255, 255, .04) inset, 0 12px 32px -14px rgba(0, 0, 0, .7);
   }
@@ -47,7 +47,7 @@
   --ink: #f5f4ef; --ink-2: #cfcdc4; --ink-3: #a3a196;
   --line: rgba(255, 255, 255, .10); --grid: rgba(255, 255, 255, .07); --accent: #4d95ec;
   --up: #5fd08d; --up-bg: rgba(95, 208, 141, .14); --down: #ff8a80; --down-bg: rgba(255, 110, 100, .14);
-  --series-1: #3987e5; --series-2: #d95926; --series-3: #199e70; --series-4: #c98500; --series-5: #d55181;
+  --series-1: #4d95ec; --series-2: #8a5ae0; --series-3: #199e70; --series-4: #c98500; --series-5: #ea6a9a;
   --aurora-1: rgba(224, 160, 14, .20); --aurora-2: rgba(57, 135, 229, .16); --aurora-3: rgba(213, 81, 129, .14);
   --shadow: 0 1px 0 rgba(255, 255, 255, .04) inset, 0 12px 32px -14px rgba(0, 0, 0, .7);
 }
@@ -283,6 +283,7 @@ td .dot { display: inline-block; width: 9px; height: 9px; border-radius: 3px; ma
 .hint { all: unset; box-sizing: border-box; display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; font-size: 10px; font-weight: 700;
   color: var(--ink-3); border: 1px solid var(--ink-3); cursor: help; margin-inline-start: 4px; vertical-align: -2px; font-style: normal; font-family: Georgia, serif; }
 .hint:hover, .hint:focus-visible { color: var(--bg); background: var(--ink-2); border-color: var(--ink-2); }
+.hint { position: relative; } .hint::after { content: ""; position: absolute; inset: -6px; } /* easier to tap than it looks */
 .hint:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .tipbox {
   position: fixed; z-index: 50; max-width: min(260px, calc(100vw - 16px)); padding: 9px 11px; border-radius: 10px;
@@ -306,7 +307,7 @@ td .dot { display: inline-block; width: 9px; height: 9px; border-radius: 3px; ma
   .tagline { display: none; }
   .actions { width: 100%; }
   .actions .primary { margin-inline-start: auto; }
-  #theme-label, #csv span { display: none; }
+  #theme-label, #phone-label, #csv span { display: none; }
   .hero { padding: 13px 14px; gap: 10px; }
   .hero-ico { width: 30px; height: 30px; padding: 6px; }
   .kcard { padding: 13px 12px 11px; }
@@ -344,6 +345,8 @@ td .dot { display: inline-block; width: 9px; height: 9px; border-radius: 3px; ma
 .flash-up { animation: flashUp 1.4s ease; } .flash-down { animation: flashDown 1.4s ease; }
 @keyframes flashUp { 0% { background: var(--up-bg); color: var(--up); } 100% { background: transparent; } }
 @keyframes flashDown { 0% { background: var(--down-bg); color: var(--down); } 100% { background: transparent; } }
+@media (max-width: 1240px) { .live-tag { flex-basis: 100%; } .live-item { flex-basis: 150px; } } /* the label gets its own row: five prices fit next to each other */
+@media (max-width: 960px) { .live-item { flex-basis: 30%; } }
 @media (max-width: 720px) {
   .live-tag { flex-basis: 100%; }
   .live-item { flex-basis: calc(50% - 4px); }
@@ -430,3 +433,16 @@ td .dot { display: inline-block; width: 9px; height: 9px; border-radius: 3px; ma
 .kbadge { display: inline-flex; align-items: center; gap: 4px; margin-inline-start: 8px; font-size: 11px; color: var(--ink-3); white-space: nowrap; }
 .kbadge i { width: 6px; height: 6px; border-radius: 50%; background: #ef4444; flex: none; }
 .datatable tr.live-row-t td { font-weight: 650; }
+.kbadge.closed i { background: var(--ink-3); }
+.banner a { color: inherit; font-weight: 650; }
+
+/* ---------------------------------------------------------------- open on your phone */
+.phone-panel { display: flex; flex-wrap: wrap; gap: 20px; align-items: center; padding: 18px; margin-bottom: 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-solid); }
+.phone-panel h2 { margin: 0 0 6px; font-size: 17px; }
+.phone-panel p { margin: 0 0 8px; font-size: 14px; color: var(--ink-2); line-height: 1.55; }
+.phone-text { flex: 1 1 280px; }
+.phone-url { font-weight: 650; overflow-wrap: anywhere; text-align: start; user-select: all; }
+[dir="rtl"] .phone-url { text-align: right; }
+.phone-actions { display: flex; gap: 8px; margin-top: 10px; }
+.qr { width: 184px; height: 184px; flex: none; background: #fff; border-radius: 12px; } /* always dark on white, or cameras can't read it */
+.qr path { fill: #000; }

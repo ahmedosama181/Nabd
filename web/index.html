@@ -47,12 +47,18 @@
         <svg class="ico ico-refresh" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>
         <span data-i18n="refresh">Refresh</span>
       </button>
+      <button type="button" class="ghost" id="phone" aria-expanded="false" aria-controls="phone-panel" hidden>
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>
+        <span id="phone-label"></span>
+      </button>
       <a class="btn ghost" id="csv" href="/api/export.csv">
         <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>
         <span data-i18n="csv">CSV</span>
       </a>
     </div>
   </header>
+
+  <section class="phone-panel" id="phone-panel" aria-live="polite" hidden></section>
 
   <section class="live" id="live" hidden aria-label="Live prices"></section>
 
@@ -122,7 +128,7 @@
         <span data-i18n="disclaimer">For information only, not financial advice.</span>
       </div>
       <div class="foot-row foot-legal">
-        <span>© 2026 <b>Ahmed Osama</b> · <a href="https://github.com/ahmedosama181/nabd/blob/main/LICENSE" target="_blank" rel="noopener" data-i18n="license">MIT License</a> · <a href="https://github.com/ahmedosama181/nabd" target="_blank" rel="noopener">GitHub</a></span>
+        <span>© 2026 <b>Ahmed Osama</b> · <a href="https://github.com/ahmedosama181/nabd/blob/main/LICENSE" target="_blank" rel="noopener" data-i18n="license">MIT License</a> · <a href="https://github.com/ahmedosama181/nabd" target="_blank" rel="noopener">GitHub</a> · <span id="version" dir="ltr"></span></span>
         <span><span data-i18n="contact">Contact</span>: <a href="mailto:ahmedosama181@outlook.com" dir="ltr">ahmedosama181@outlook.com</a></span>
       </div>
     </footer>

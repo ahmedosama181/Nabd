@@ -370,6 +370,45 @@ class FetchHelper(unittest.TestCase):
             self.assertEqual(sleep.call_count, 1)  # only between the two attempts
 
 
+class NewWindowsPc(unittest.TestCase):
+    """A certificate that Windows has not installed yet: ask Windows once per site, then try again."""
+
+    def run_get(self, system, failures):
+        import ssl
+        import types
+        import urllib.error
+        from tracker import fetch
+        answers = [urllib.error.URLError(ssl.SSLCertVerificationError("unknown issuer"))] * failures
+
+        class Answer:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *a):
+                return False
+
+            def read(self):
+                return b"ok"
+
+        fetch._asked_windows.clear()
+        with mock.patch.object(fetch, "os", types.SimpleNamespace(name=system, path=fetch.os.path, environ={})), \
+                mock.patch.object(fetch, "_context"), mock.patch.object(fetch.subprocess, "run") as run, \
+                mock.patch.object(fetch.urllib.request, "urlopen", side_effect=answers + [Answer()] * 9):
+            try:
+                return [fetch.get("https://example.invalid/%d" % i) for i in range(3)], run.call_count
+            except FetchError as exc:
+                return str(exc), run.call_count
+
+    def test_windows_is_asked_once(self):
+        self.assertEqual(self.run_get("nt", 1), ([b"ok"] * 3, 1))
+
+    def test_a_certificate_that_stays_unknown_is_refused(self):
+        self.assertEqual(self.run_get("nt", 2), ("TLS certificate check failed.", 1))
+        message, asked = self.run_get("posix", 1)
+        self.assertIn("Install Certificates.command", message)
+        self.assertEqual(asked, 0)
+
+
 class ParallelLive(unittest.TestCase):
     def tearDown(self):
         collect._fx, collect._metals = Throttle(300), Throttle(60)
