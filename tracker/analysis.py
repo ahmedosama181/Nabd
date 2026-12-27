@@ -60,6 +60,7 @@ def compute_kpis(points, today, base=None):
     dvals = [v for d, v in allp if len(d) == 10]
     rets = [dvals[i] / dvals[i - 1] - 1.0 for i in range(1, len(dvals))]
     vol = statistics.stdev(rets) * 100.0 if len(rets) > 2 else None
+    typical = statistics.median(abs(r) for r in rets) * 100.0 if len(rets) > 2 else None  # half of the days move less
     avg_vals = [v for d, v in body if len(d) == 10] or bvals
 
     peak, max_dd = vals[0], 0.0
@@ -124,6 +125,7 @@ def compute_kpis(points, today, base=None):
         "low_date": body[i_lo][0],
         "average": statistics.fmean(avg_vals),
         "daily_volatility_pct": vol,
+        "typical_move_pct": typical,
         "max_drawdown_pct": max_dd * 100.0,
         "monthly": monthly,
         "best_month": {"month": best["month"], "change_pct": best["change_pct"]} if best else None,
@@ -160,7 +162,7 @@ def build(raw, local, today, live=None, live_key=None):
                     series[live_key] = series[max(series)]
     start_s = dt.date(today.year, 1, 1).isoformat()
     base_label_date = dt.date(today.year - 1, 12, 31).isoformat()
-    warnings = []
+    warnings, missing = [], []  # missing: ids of what could not be priced, for the page to name in its language
 
     fx_raw = raw.get("EGP=X")
     if not fx_raw:
@@ -181,6 +183,7 @@ def build(raw, local, today, live=None, live_key=None):
         cross = raw.get(sym)
         if not cross:
             warnings.append("%s history unavailable - %s skipped." % (sym, label))
+            missing.append(key)
             continue
         specs.append((key, label, "currency", "EGP", 2, convert(cross, 1.0), "%s vs USD" % key.upper(), Lookup(cross)))
 
@@ -193,12 +196,14 @@ def build(raw, local, today, live=None, live_key=None):
         specs.append(("gold_oz_usd", "Gold, global", "reference", "USD/oz", 2, dict(gold), None, None))
     else:
         warnings.append("Gold history unavailable - gold skipped.")
+        missing.append("gold")
     if silver:
         specs.append(("silver", "Silver", "silver", "EGP/g", 2, convert(silver, 1.0 / OUNCE_G),  # pure (999) silver
                       "Global silver price (USD/oz)", Lookup(silver)))
         specs.append(("silver_oz_usd", "Silver, global", "reference", "USD/oz", 2, dict(silver), None, None))
     else:
         warnings.append("Silver history unavailable - silver skipped.")
+        missing.append("silver")
 
     assets, native, bases = [], {}, {}
     for key, label, group, unit, dec, pts, drv_label, drv_lookup in specs:
@@ -208,6 +213,8 @@ def build(raw, local, today, live=None, live_key=None):
         k = compute_kpis(points, today, base)
         if k is None:
             warnings.append("%s: no data yet this year - skipped." % label)
+            if group != "reference" and group not in missing and key not in missing:
+                missing.append(key if group == "currency" else group)
             continue
         asset = {"key": key, "label": label, "group": group, "unit": unit, "decimals": dec, "kpis": k}
         if drv_lookup is not None:
@@ -237,6 +244,7 @@ def build(raw, local, today, live=None, live_key=None):
         "grid": {"dates": grid_dates, "series": series},
         "local": _local_vs_derived(local, native.get("gold_24")),
         "warnings": warnings,
+        "missing": missing,
     }
 
 

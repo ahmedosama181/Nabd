@@ -54,5 +54,10 @@ if [ -z "$PY" ]; then
   read -r -p "Press Enter to close..." _
   exit 1
 fi
+# Give this file Nabd's icon the first time (a ZIP cannot carry it). Nothing else is changed.
+if [ "$(uname)" = "Darwin" ] && [ -f assets/nabd.icns ] && [ ! -s "Start-Mac.command/..namedfork/rsrc" ]; then
+  osascript -l JavaScript -e 'ObjC.import("AppKit"); function run(a) { const i = $.NSImage.alloc.initWithContentsOfFile(a[0]); $.NSWorkspace.sharedWorkspace.setIconForFileOptions(i, a[1], 0); }' \
+    "$PWD/assets/nabd.icns" "$PWD/Start-Mac.command" >/dev/null 2>&1 &
+fi
 "$PY" app.py
 read -r -p "Stopped. Press Enter to close..." _

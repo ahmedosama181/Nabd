@@ -24,6 +24,7 @@ FILES = [
     "LICENSE",
     "THIRD_PARTY_NOTICES.md",
     "tools/bootstrap-windows.ps1",
+    "assets/nabd.icns",
 ]
 FOLDERS = {"tracker": (".py",), "web": (".html", ".css", ".js", ".svg", ".png")}  # folder -> file types to take
 EXECUTABLE = {"Start-Mac.command"}

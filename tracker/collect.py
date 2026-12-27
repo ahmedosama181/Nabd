@@ -376,6 +376,7 @@ def get_payload(force=False, today=None, year=None):
                   "metals_at": metals and metals.get("at"), "series": sorted(values)} if key else None,
             strip=live_strip(store, fx, metals),  # same readings as the cards, so both always show the same prices
             past=False,
+            market_open=market_open(),
             years=[today.year] + past_years(today),
             fetched_at=store["fetched_at"],
             sources={s: source_id(store["sources"].get(s)) for s in SYMBOLS},
@@ -398,6 +399,17 @@ _fx = Throttle(FX_INTERVAL)
 _metals = Throttle(METALS_INTERVAL)
 _shops = Throttle(SHOPS_INTERVAL)
 _shops_busy = threading.Event()
+
+
+def market_open(utc=None):
+    """False while the world's gold and currency markets are closed for the weekend: from Friday 17:00 to Sunday
+    18:00 in New York. (Single holidays are not covered.)"""
+    utc = utc or dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
+    march, november = dt.date(utc.year, 3, 8), dt.date(utc.year, 11, 1)
+    summer = march + dt.timedelta((6 - march.weekday()) % 7) <= utc.date() < november + dt.timedelta((6 - november.weekday()) % 7)
+    ny = utc - dt.timedelta(hours=4 if summer else 5)
+    minutes, day = ny.hour * 60 + ny.minute, ny.weekday()
+    return not (day == 5 or (day == 4 and minutes >= 17 * 60) or (day == 6 and minutes < 18 * 60))
 
 
 def _now_iso():

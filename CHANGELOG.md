@@ -2,6 +2,27 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.2.0] - 2026-12-27
+
+### Added
+- Open Nabd on your phone: the Phone button shows a code to scan. It is off until you ask for it, works only on the same Wi-Fi and only with that code.
+- "What if?" can include a bank certificate: type its yearly rate to compare it with gold, silver and currencies.
+- The version is shown at the bottom of the page, and Nabd tells you when a newer one is available (one question to GitHub a day; `--no-update-check` turns it off).
+- On a Mac, the starter gives itself the Nabd icon the first time it runs.
+
+### Changed
+- "How much is it worth?" shows what a gold shop would pay today first, and your budget buys gold at the shops' selling price.
+- "What if?" takes the gap between the shops' selling and buying prices off gold.
+- Daily swing now shows a typical (median) day, so a few wild days no longer make every day look wild.
+- At the weekend, prices are marked "markets closed" and "last price" instead of "live", and the weekend no longer counts in "days in a row".
+- Chart colours are easier to see in the light theme and to tell apart for colour-blind readers (the euro is now violet). The information buttons are easier to tap.
+
+### Fixed
+- Windows: on a new PC Nabd could say there was no connection, because Windows had not yet installed a certificate that a price source needs. Nabd now lets Windows fetch it and tries again.
+- Arabic: the message about a missing price is in Arabic.
+- The live strip no longer leaves one price alone on its own row.
+- Windows: starting `Start-Windows.bat` from inside the ZIP explains that the folder must be unzipped first, instead of blaming the internet connection.
+
 ## [1.1.0] - 2026-12-26
 
 ### Added

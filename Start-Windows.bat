@@ -3,6 +3,16 @@ setlocal
 cd /d "%~dp0"
 title Nabd - EGP market pulse
 
+if not exist "app.py" goto unzip
+if not exist "tools\bootstrap-windows.ps1" goto unzip
+goto start
+:unzip
+echo Nabd's files are not next to this one.
+echo If you opened it from inside the ZIP, unzip the whole folder first, then open Nabd again.
+pause
+exit /b 1
+:start
+
 rem 1) our private portable Python, 2) an installed Python 3.8+, 3) download a portable one (no admin needed)
 set "PY="
 if exist "runtime\python-win\python.exe" set "PY=runtime\python-win\python.exe"
